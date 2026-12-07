@@ -9,5 +9,6 @@ __pycache__/
 data/*.txt
 data/*.jsonl
 data/*.png
+data/*.npz
 .vscode/
 .env
