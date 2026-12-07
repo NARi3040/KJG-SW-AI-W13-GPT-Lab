@@ -30,7 +30,7 @@ class GPTDatasetV1(Dataset):
         # - 각 조각은 torch.tensor로 바꿔 self.input_ids, self.target_ids에 추가합니다.
         for i in range(0, len(token_ids) - max_length, stride):
             self.input_ids.append(torch.tensor(token_ids[i:i + max_length]))
-            self.target_ids.append(torch.tensor(token_ids[i + 1:i + max_length +1]))
+            self.target_ids.append(torch.tensor(token_ids[i + 1:i + max_length + 1]))
 
     def __len__(self):
         return len(self.input_ids)

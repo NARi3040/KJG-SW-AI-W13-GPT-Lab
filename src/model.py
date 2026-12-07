@@ -140,7 +140,6 @@ class GPTModel(nn.Module):
         return logits
 
 
-
 def generate_text_simple(model, idx, max_new_tokens, context_size):
     """
     TODO (약 7줄): greedy 방식으로 max_new_tokens개를 이어 붙입니다.  (교재 4.7)
@@ -162,6 +161,6 @@ def generate_text_simple(model, idx, max_new_tokens, context_size):
             idx_cond = idx[:, -context_size:]
             logits = model(idx_cond)
             last_logits = logits[:, -1, :]
-            next_token = torch.argmax(last_logits, dim = -1, keepdim=True)
+            next_token = torch.argmax(last_logits, dim=-1, keepdim=True)
             idx = torch.cat((idx, next_token), dim=1)
         return idx

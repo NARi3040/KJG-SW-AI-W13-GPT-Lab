@@ -46,6 +46,7 @@ def calc_loss_batch(input_batch, target_batch, model, device):
     loss = torch.nn.functional.cross_entropy(logits_flat, target_flat)
     return loss
 
+
 def calc_loss_loader(data_loader, model, device, num_batches=None):
     total_loss = 0.0
     if len(data_loader) == 0:
