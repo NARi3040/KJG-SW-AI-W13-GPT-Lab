@@ -67,6 +67,14 @@ python tools/train_extra.py --config basic --chars 4000000 --epochs 3
 
 `train_extra.py`는 `--config`에 맞는 vocabulary(기본 Light 1000)를 쓰고, encode한 token ID를 `data/extra_ids_*.npz`에 캐시합니다. `--config smoke|light|basic`, `--batch-size`, `--lr`, `--eval-every`로 조정합니다.
 
+### 학습한 모델로 생성 (선택)
+
+```bash
+python tools/chat.py --ckpt data/extra_ckpt_10ep.pth
+```
+
+프롬프트를 이어서 씁니다(질문 응답이 아니라 continuation). `--temperature 0.0`은 greedy, `--top-k`로 후보를 제한합니다.
+
 ## 직접 구현하는 범위
 
 | Day | 파일 | 구현 대상 |
