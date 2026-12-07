@@ -60,11 +60,12 @@ Day 1은 코드 없이 LLM과 GPT의 기본 개념을 공부하는 날입니다.
 NSMC 외에 한국어 위키백과(CC BY-SA 4.0)를 더해 사전 학습을 확장할 수 있습니다. 내려받은 데이터와 캐시는 git에 올라가지 않습니다.
 
 ```bash
-python tools/fetch_wiki.py --chars 3000000     # data/wiki_lm_{train,val}.txt 생성
-python tools/train_extra.py --chars 4000000 --epochs 1
+python tools/fetch_wiki.py --chars 3000000                      # data/wiki_lm_{train,val}.txt 생성
+python tools/train_vocab.py --vocab-size 3000 --chars 1500000   # 위키 포함 Basic vocabulary
+python tools/train_extra.py --config basic --chars 4000000 --epochs 3
 ```
 
-`train_extra.py`는 제공 Light vocabulary(1000)와 `LIGHT_CONFIG`를 쓰고, encode한 token ID를 `data/extra_ids_*.npz`에 캐시합니다. `--config smoke|light|basic`, `--batch-size`, `--lr`, `--eval-every`로 조정합니다.
+`train_extra.py`는 `--config`에 맞는 vocabulary(기본 Light 1000)를 쓰고, encode한 token ID를 `data/extra_ids_*.npz`에 캐시합니다. `--config smoke|light|basic`, `--batch-size`, `--lr`, `--eval-every`로 조정합니다.
 
 ## 직접 구현하는 범위
 

@@ -10,5 +10,6 @@ data/*.txt
 data/*.jsonl
 data/*.png
 data/*.npz
+data/nsmc_bpe_vocab_basic.json
 .vscode/
 .env
