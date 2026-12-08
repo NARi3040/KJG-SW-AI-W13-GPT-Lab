@@ -29,6 +29,8 @@ COPIES = {
 EVALS = {
     "plus 13M": ("plus", OUT / "eval_bpc_plus13m.txt",
                  "--config plus --ckpt data/plus_ckpt.pth --vocab data/nsmc_bpe_vocab_basic.json"),
+    "plus15 (같은 데이터)": ("plus15", OUT / "eval_bpc_plus15.txt",
+                         "--config plus15 --ckpt data/plus15_ckpt.pth --vocab data/bpe_vocab_plus32.json"),
     "plus32": ("plus32", OUT / "eval_bpc_plus32.txt",
                "--config plus32 --ckpt data/plus32_ckpt.pth --vocab data/bpe_vocab_plus32.json"),
 }

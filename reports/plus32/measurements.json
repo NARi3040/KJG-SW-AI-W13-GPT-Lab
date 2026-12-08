@@ -109,5 +109,22 @@
       "fast_chars_per_s": 468608,
       "speedup": 331.1
     }
+  },
+  "model_size_1epoch": {
+    "_setup": "같은 bin, seed, step 수(52,742)로 크기만 바꾼 비교. val total mean loss는 tools/eval_bpc.py 출력",
+    "params": {
+      "plus15": 15346944,
+      "plus32": 31482880
+    },
+    "val_loss_total": {
+      "plus15": 3.657138,
+      "plus32": 3.393985
+    },
+    "ratio_plus32_over_plus15": 0.928,
+    "predicted_ratio": {
+      "kaplan_2020_N^-0.076_non_embedding": 0.937,
+      "chinchilla_2022_approach3": 0.925
+    },
+    "note": "Kaplan 지수 0.076은 원문에서 확인하지 않음. Chinchilla 식은 영어 MassiveText fit이라 비율만 참고"
   }
 }

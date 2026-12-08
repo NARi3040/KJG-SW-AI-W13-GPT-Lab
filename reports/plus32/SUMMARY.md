@@ -29,6 +29,7 @@
 | 모델 | NSMC | 위키 | 전체 |
 |---|---|---|---|
 | plus 13M | 4.4499 | 3.9650 | 4.0114 |
+| plus15 (같은 데이터) | 4.0522 | 3.0144 | 3.1136 |
 | plus32 | 3.8509 | 2.7879 | 2.8896 |
 
 ## 파일
@@ -42,6 +43,7 @@
 - `chat_samples.txt`: tools/chat.py 생성 예시 (greedy, sampling)
 - `encode_plus32.txt`: bin 파일별 token 수와 encode 시간
 - `eval_bpc_plus13m.txt`: tools/eval_bpc.py 출력 원문
+- `eval_bpc_plus15.txt`: tools/eval_bpc.py 출력 원문
 - `eval_bpc_plus32.txt`: tools/eval_bpc.py 출력 원문
 - `measurements.json`: 세션 중 측정값 (정밀도별 속도, fast BPE 속도, vocab probe 시간 등)
 - `raw/ac7_resume_test.log`: 중단 후 --resume 테스트 로그
