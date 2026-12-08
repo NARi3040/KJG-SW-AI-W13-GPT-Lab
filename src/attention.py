@@ -63,4 +63,28 @@ class MultiHeadAttention(nn.Module):
         - 결합할 때 축을 바꾼 뒤 바로 view              -> RuntimeError (memory layout 문제)
         - self.dropout을 넘기지 않음                   -> attention dropout 테스트 실패
         """
-        raise NotImplementedError("MultiHeadAttention.forward를 구현하세요.")
+        B, T, _ = x.shape
+        H, D = self.num_heads, self.head_dim
+
+        # 1)~2) (B, T, d_out) -> (B, T, H, D): 각 token의 feature를 H개 구간으로 자른 뒤
+        #       -> (B, H, T, D): head 축을 앞으로. 곧바로 (B, H, T, D)로 view하면 token과 head가 섞임
+        queries = self.W_query(x).view(B, T, H, D).transpose(1, 2)
+        keys = self.W_key(x).view(B, T, H, D).transpose(1, 2)
+        values = self.W_value(x).view(B, T, H, D).transpose(1, 2)
+
+        # 3) context_length 크기의 buffer에서 현재 길이 T만큼만 잘라 bool로 사용
+        mask = self.mask.bool()[:T, :T] if causal_mask else None
+
+        # 4) Day 4 함수가 마지막 두 축만 쓰므로 모든 head를 한 번에 계산
+        context_vec, attn_weights = scaled_dot_product_attention(
+            queries, keys, values, mask=mask, dropout=self.dropout)
+
+        # 5) (B, H, T, D) -> (B, T, H, D) -> (B, T, d_out). transpose 뒤에는 contiguous()가 있어야 view 가능
+        context_vec = context_vec.transpose(1, 2).contiguous().view(B, T, self.d_out)
+
+        # 6) head별 결과를 섞는 출력 projection
+        context_vec = self.out_proj(context_vec)
+
+        if return_attention_weights:
+            return context_vec, attn_weights
+        return context_vec
