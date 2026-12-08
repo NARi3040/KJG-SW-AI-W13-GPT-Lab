@@ -8,6 +8,7 @@
     python tools/demo.py interactive                      # 문장을 입력하며 생성·분류
 
 먼저 노트북이나 Day 7~8 실행으로 data/light_ckpt.pth(또는 smoke_ckpt.pth)를 만들어 두세요.
+Basic은 colab_basic.ipynb를 Colab GPU에서 실행한 뒤 내려받은 basic_outputs.zip을 data/에 풀고 --scale basic으로 씁니다.
 분류 모델(data/<scale>_clf.pth)이 없으면 처음 한 번 학습해서 저장합니다 (Light 기준 CPU 약 20초).
 데이터를 늘려 다시 학습하려면:  python tools/demo.py classify --retrain --n-train 40000 --n-val 2000
 """
@@ -22,14 +23,16 @@ import torch
 from torch.utils.data import DataLoader
 
 from bpe import BPETokenizer
-from configs import LIGHT_CONFIG, LIGHT_DATA, SMOKE_CONFIG, SMOKE_DATA, assert_vocab_match
+from configs import (BASIC_CONFIG, BASIC_DATA, LIGHT_CONFIG, LIGHT_DATA, SMOKE_CONFIG, SMOKE_DATA,
+                     assert_vocab_match)
 from finetune import (NSMCDataset, calc_accuracy_loader, last_token_logits, load_sentiment_jsonl,
                       prepare_for_classification, train_classifier_simple)
 from model import GPTModel
 from train import generate, load_checkpoint, text_to_token_ids, token_ids_to_text
 from utils import get_device, set_seed
 
-SCALES = {"smoke": (SMOKE_CONFIG, SMOKE_DATA), "light": (LIGHT_CONFIG, LIGHT_DATA)}
+SCALES = {"smoke": (SMOKE_CONFIG, SMOKE_DATA), "light": (LIGHT_CONFIG, LIGHT_DATA),
+          "basic": (BASIC_CONFIG, BASIC_DATA)}
 DEVICE = get_device()
 
 
