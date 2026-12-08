@@ -53,7 +53,8 @@ def test_main_rejects_nonpositive_chars(monkeypatch, tmp_path):
         main()
 
 
-def test_main_sources_writes_sample_json_atomically(monkeypatch, tmp_path):
+@pytest.mark.parametrize("fast", [[], ["--fast"]])
+def test_main_sources_writes_sample_json_atomically(monkeypatch, tmp_path, fast):
     import json
     from train_vocab import main
 
@@ -61,7 +62,7 @@ def test_main_sources_writes_sample_json_atomically(monkeypatch, tmp_path):
     out = tmp_path / "vocab.json"
     monkeypatch.setattr(sys, "argv", [
         "train_vocab.py", "--vocab-size", "270", "--chars", "100",
-        "--sources", str(a), "--out", str(out), "--seed", "7",
+        "--sources", str(a), "--out", str(out), "--seed", "7", *fast,
     ])
     main()
     assert out.is_file()

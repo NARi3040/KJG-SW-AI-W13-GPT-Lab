@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""BPETokenizer.encode와 출력이 같은 빠른 encoder.
+"""BPETokenizer와 출력이 같은 빠른 encoder(FastEncoder)와 trainer(train_fast).
 
 사용:
     # 과제 encode와 비교 (불일치가 있으면 exit 1)
@@ -70,6 +70,71 @@ class FastEncoder:
                 if r is not None:
                     heapq.heappush(heap, (r, h))
         return [t for t in tok if t is not None]
+
+
+def train_fast(tokenizer, corpus):
+    """tokenizer.train(corpus)와 같은 상태를 만듭니다. merge마다 전체를 다시 세지 않고 바뀐 pair만 갱신합니다."""
+    tokenizer._init_special_tokens()
+    tok = [b + BYTE_OFFSET for b in corpus.encode("utf-8")]
+    n = len(tok)
+    nxt = list(range(1, n + 1))   # n = 끝
+    prv = list(range(-1, n - 1))  # -1 = 처음
+    counts, where = {}, {}        # pair -> 개수, pair -> 시작 위치(왼쪽부터, 낡은 항목 포함)
+
+    def add(pair, pos):
+        if pair in counts:
+            counts[pair] += 1
+            where[pair].append(pos)
+        else:
+            counts[pair], where[pair] = 1, [pos]
+
+    for i, pair in enumerate(zip(tok, tok[1:])):
+        add(pair, i)
+    # 한 번 만들어진 pair의 개수는 줄기만 하므로 heap의 값은 항상 실제 이상입니다(꺼낼 때 갱신).
+    heap = [(-c, p) for p, c in counts.items() if c >= 2]
+    heapq.heapify(heap)
+
+    while len(tokenizer.id_to_token) < tokenizer.vocab_size and heap:
+        stored, pair = heapq.heappop(heap)
+        count = counts.get(pair, 0)
+        if count != -stored:
+            if count >= 2:
+                heapq.heappush(heap, (-count, pair))
+            continue
+        a, b = pair
+        new_id = len(tokenizer.id_to_token)
+        new_token = tokenizer.id_to_token[a] + tokenizer.id_to_token[b]
+        tokenizer.id_to_token[new_id] = new_token
+        tokenizer.token_to_id[new_token] = new_id
+        tokenizer.merges.append(pair)
+
+        fresh = set()  # new_id를 포함하는 pair. 개수는 이번 병합이 끝나야 확정됩니다.
+        for i in where.pop(pair):
+            j = nxt[i]
+            # 지워진 node는 tok이 None이라 겹치는 자리(aaa)와 낡은 위치가 여기서 걸러집니다.
+            if tok[i] != a or j == n or tok[j] != b:
+                continue
+            h, k = prv[i], nxt[j]
+            if h >= 0:
+                counts[(tok[h], a)] -= 1
+            if k < n:
+                counts[(b, tok[k])] -= 1
+                prv[k] = i
+            tok[i], tok[j] = new_id, None
+            nxt[i] = k
+            if h >= 0:
+                key = (tok[h], new_id)
+                add(key, h)
+                fresh.add(key)
+            if k < n:
+                key = (new_id, tok[k])
+                add(key, i)
+                fresh.add(key)
+        del counts[pair]
+        for key in fresh:
+            if counts[key] >= 2:
+                heapq.heappush(heap, (-counts[key], key))
+    return tokenizer
 
 
 def iter_lines(paths):

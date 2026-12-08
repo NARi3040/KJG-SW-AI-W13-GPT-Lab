@@ -4,7 +4,9 @@
 검증하는 불변조건
   1. FastEncoder.encode는 BPETokenizer.encode와 token ID가 같다
   2. encode 하위 명령은 줄 단위 encode 결과를 uint16으로 이어 쓰고, --repeat만큼 반복한다
+  3. train_fast는 BPETokenizer.train과 merges, id_to_token, token_to_id가 같다
 """
+import random
 import sys
 
 import numpy as np
@@ -14,7 +16,7 @@ from conftest import ROOT
 sys.path.insert(0, str(ROOT / "tools"))
 
 from bpe import BPETokenizer
-from fast_bpe import EDGE_STRINGS, FastEncoder, main, sample_lines
+from fast_bpe import EDGE_STRINGS, FastEncoder, main, sample_lines, train_fast
 
 SMOKE_VOCAB = ROOT / "data" / "nsmc_bpe_vocab_smoke.json"
 
@@ -82,3 +84,38 @@ def test_encode_whitespace_only_leaves_no_tmp(tmp_path):
         main(["encode", "--vocab", str(SMOKE_VOCAB), "--out", str(out), "--workers", "1", str(ws)])
     assert not out.exists()
     assert not (tmp_path / "ws.bin.tmp").exists()
+
+
+def assert_same_training(corpus, vocab_size):
+    want = BPETokenizer(vocab_size=vocab_size).train(corpus)
+    got = train_fast(BPETokenizer(vocab_size=vocab_size), corpus)
+    assert got.merges == want.merges, (corpus[:40], vocab_size)
+    assert got.id_to_token == want.id_to_token
+    assert got.token_to_id == want.token_to_id
+
+
+@pytest.mark.parametrize("corpus", [
+    "", "a", "aa", "aaa", "aaaaaaa", "a" * 64, "abababab", "abababa",
+    "aaaabaaaabaaa aaaaaa ababaabab", "ㅋㅋㅋㅋㅋㅋㅋ ㅠㅠㅠ 😀😀😀😀😀" * 3,
+])
+def test_train_fast_overlapping_runs(corpus):
+    # 263은 vocab_size에서 멈추고, 400은 pair가 먼저 바닥나는 크기
+    for vocab_size in (263, 400):
+        assert_same_training(corpus, vocab_size)
+
+
+def test_train_fast_random_small_alphabet():
+    """글자가 2~3종이면 동점과 겹침이 계속 생긴다."""
+    rng = random.Random(0)
+    for _ in range(300):
+        alphabet = rng.choice(["ab", "abc"])
+        assert_same_training("".join(rng.choices(alphabet, k=rng.randrange(80))), 300)
+
+
+def test_train_fast_korean_text():
+    path = ROOT / "data" / "nsmc_lm_train.txt"
+    if not path.exists():
+        pytest.skip("nsmc_lm_train.txt가 없습니다")
+    text = path.read_text(encoding="utf-8")
+    assert_same_training(text[:20_000], 600)
+    assert_same_training(text[50_000:50_300], 2000)  # pair가 바닥날 때까지

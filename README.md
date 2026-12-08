@@ -80,7 +80,8 @@ python tools/fetch_corpus.py                    # data/plus32/ 생성
 python tools/fetch_corpus.py --check-overlap    # val 텍스트가 train에 없는지 검사
 
 D=data/plus32; V=data/bpe_vocab_plus32.json
-python tools/train_vocab.py --vocab-size 6000 --chars 5000000 --out $V \
+# --fast: 교재 trainer와 결과가 같은 증분 trainer(5M 글자 약 30초, 교재 trainer는 2시간 이상)
+python tools/train_vocab.py --fast --vocab-size 6000 --chars 5000000 --out $V \
     --sources $D/train_wiki.txt $D/train_namu.txt --nsmc $D/train_nsmc.txt --nsmc-share 0.10 --seed 42
 python tools/fast_bpe.py --bench $V --lines 10000 --files $D/train_wiki.txt $D/train_namu.txt $D/train_nsmc.txt
 # NSMC는 4번 나열해 4배로 넣습니다.

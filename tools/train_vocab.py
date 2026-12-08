@@ -20,6 +20,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT / "tools"))
 
 
 def read_text(path):
@@ -84,6 +85,7 @@ def main():
     ap.add_argument("--chars", type=int, default=1_500_000, help="학습에 쓸 샘플 문자 수")
     ap.add_argument("--out", default="data/nsmc_bpe_vocab_basic.json")
     ap.add_argument("--force", action="store_true")
+    ap.add_argument("--fast", action="store_true", help="결과가 같은 증분 trainer(tools/fast_bpe.py)를 씁니다")
     ap.add_argument("--sources", nargs="+", default=None, help="줄 단위 무작위 표본을 뽑을 텍스트 파일들")
     ap.add_argument("--nsmc", default=None, help="--sources와 함께: 비율을 고정해 뽑을 NSMC 파일")
     ap.add_argument("--nsmc-share", type=float, default=0.10, help="샘플 중 NSMC 문자 비율")
@@ -116,7 +118,12 @@ def main():
               f"(nsmc {n_nsmc:,} + wiki {args.chars - n_nsmc:,})")
 
     t0 = time.time()
-    tokenizer = BPETokenizer(vocab_size=args.vocab_size).train(corpus)
+    tokenizer = BPETokenizer(vocab_size=args.vocab_size)
+    if args.fast:
+        from fast_bpe import train_fast
+        train_fast(tokenizer, corpus)
+    else:
+        tokenizer.train(corpus)
     tmp_out = Path(f"{out}.tmp")
     try:
         tokenizer.save(tmp_out)
