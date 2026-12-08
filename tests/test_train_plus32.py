@@ -151,3 +151,70 @@ def test_config_option_selects_plus15(tmp_path, monkeypatch):
                  "--log", str(tmp_path / "l"), "--micro-batch", "1", "--accum", "1"],
                 device=torch.device("cpu"))
     assert seen == [cfg]
+
+
+def test_continue_from_finished_run_adds_epochs(tmp_path, monkeypatch):
+    # window 12개, step당 4개 -> epoch당 3 step. 1 epoch를 끝낸 뒤 원본은 그대로 두고 epoch 3까지 잇습니다.
+    write_bins(tmp_path, 97)
+
+    def run(tag, *extra):
+        tp.main(["--data-dir", str(tmp_path), "--ckpt", str(tmp_path / f"{tag}_ckpt.pth"),
+                 "--state", str(tmp_path / f"{tag}_last.pth"), "--log", str(tmp_path / f"{tag}.log"),
+                 "--micro-batch", "2", "--accum", "2", "--precision", "fp32", "--eval-every", "1", *extra],
+                cfg=CFG, device=torch.device("cpu"))
+
+    run("ep1", "--max-epochs", "1", "--warmup-steps", "1")
+    src = tmp_path / "ep1_last.pth"
+    before = src.read_bytes(), (tmp_path / "ep1_ckpt.pth").read_bytes()
+
+    with pytest.raises(SystemExit):   # 이미 끝난 step보다 목표가 크지 않으면 멈춥니다
+        run("bad", "--continue-from", str(src), "--max-epochs", "1")
+    with pytest.raises(SystemExit):   # 원본 state에 덮어쓰지 않습니다
+        tp.main(["--data-dir", str(tmp_path), "--continue-from", str(src), "--state", str(src),
+                 "--ckpt", str(tmp_path / "x.pth"), "--log", str(tmp_path / "x.log")], cfg=CFG,
+                device=torch.device("cpu"))
+    with pytest.raises(SystemExit):
+        tp.parse_args(["--resume", "--continue-from", str(src)])
+    with pytest.raises(SystemExit):
+        tp.parse_args(["--peak-lr", "nan"])
+
+    run("ep3", "--continue-from", str(src), "--max-epochs", "3", "--warmup-steps", "1", "--peak-lr", "3e-4")
+    assert (src.read_bytes(), (tmp_path / "ep1_ckpt.pth").read_bytes()) == before
+
+    lines = (tmp_path / "ep3.log").read_text(encoding="utf-8").splitlines()
+    assert lines[-1].startswith("# stop reason=epoch_cap step=9 ")
+    rows = [l.split(",") for l in lines[1:-1]]
+    assert [int(r[0]) for r in rows] == list(range(3, 10))
+    # step 3에서 lr 0으로 다시 시작해 step 4에 peak 3e-4, step 9에 3e-5(peak의 10%)
+    assert [float(r[2]) for r in rows][:2] == [0.0, pytest.approx(3e-4)]
+    assert float(rows[-1][2]) == pytest.approx(3e-5)
+    # 이어 붙인 첫 평가는 epoch 1이 끝난 가중치 그대로입니다
+    ep1_last = (tmp_path / "ep1.log").read_text(encoding="utf-8").splitlines()[-2].split(",")
+    assert rows[0][4:10] == ep1_last[4:10]
+
+    state = torch.load(tmp_path / "ep3_last.pth", weights_only=False)
+    assert (state["step"], state["epoch"], state["start"], state["peak"]) == (9, 2, 3, 3e-4)
+
+    # 이어 붙인 학습도 --resume할 수 있고, 예전 state(start·peak 없음)는 기본값으로 읽습니다
+    old = {k: v for k, v in torch.load(src, weights_only=False).items() if k not in ("start", "peak")}
+    torch.save(old, tmp_path / "old_last.pth")
+    m, opt = tp.build_model(CFG, torch.device("cpu"), tp.parse_args(["--precision", "fp32"]))
+    got = tp.load_state(tmp_path / "old_last.pth", old["data_key"], m, opt, torch.device("cpu"))
+    assert (got["start"], got["peak"]) == (0, tp.PEAK_LR)
+
+
+def test_continue_early_stop_waits_for_half_of_added_steps(tmp_path, monkeypatch):
+    write_bins(tmp_path, 97)
+    monkeypatch.setattr(tp, "segment_loss", lambda *a: (4.0, 32))
+
+    def run(tag, *extra):
+        tp.main(["--data-dir", str(tmp_path), "--ckpt", str(tmp_path / f"{tag}_ckpt.pth"),
+                 "--state", str(tmp_path / f"{tag}_last.pth"), "--log", str(tmp_path / f"{tag}.log"),
+                 "--micro-batch", "2", "--accum", "2", "--precision", "fp32", "--eval-every", "1", *extra],
+                cfg=CFG, device=torch.device("cpu"))
+
+    run("a", "--max-epochs", "1", "--warmup-steps", "1")
+    run("b", "--continue-from", str(tmp_path / "a_last.pth"), "--max-epochs", "9")
+    # step 3에서 27까지 24 step을 더합니다. patience 8은 step 11에 차지만 더한 구간의 50%인 step 15까지 갑니다.
+    last = (tmp_path / "b.log").read_text(encoding="utf-8").splitlines()[-1]
+    assert last.startswith("# stop reason=early_stop step=15 ")

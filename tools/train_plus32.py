@@ -5,6 +5,9 @@
     PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python tools/train_plus32.py
     PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python tools/train_plus32.py --resume
     python tools/train_plus32.py --config plus15   # 15.3M 비교 실험, 출력은 data/plus15_*
+    python tools/train_plus32.py --continue-from data/plus32_last.pth --max-epochs 2 --peak-lr 3e-4 \
+        --ckpt data/plus32ep2_ckpt.pth --state data/plus32ep2_last.pth --log data/plus32ep2_train.log
+        # 끝난 학습에서 이어 epoch 2를 돌립니다. lr은 이어 붙인 구간에서 다시 warmup -> cosine입니다.
 
 입력(--data-dir, uint16 token ID): train.bin, dev_{wiki,namu,nsmc}.bin, val_{nsmc,wiki}.bin
 best checkpoint는 dev loss로만 고르고, val loss는 기록만 합니다.
@@ -38,7 +41,9 @@ COLUMNS = ("step", "tokens", "lr", "train_loss", *DEV_SEGMENTS, "dev_mean",
            *VAL_SEGMENTS, "tok_per_s", "elapsed_s")
 CONFIGS = {"plus32": PLUS32_CONFIG, "plus15": PLUS15_CONFIG}
 RUN_KEYS = ("step", "epoch", "position", "total_steps", "warmup", "limit", "data_key",
-            "best", "stop_ref", "patience")
+            "best", "stop_ref", "patience", "start", "peak")
+# start, peak가 없던 예전 state를 읽을 때 쓰는 값입니다.
+RUN_DEFAULTS = {"start": 0, "peak": PEAK_LR}
 
 
 def lr_at(step, total_steps, warmup, peak=PEAK_LR):
@@ -47,6 +52,11 @@ def lr_at(step, total_steps, warmup, peak=PEAK_LR):
         return peak * step / warmup
     progress = (step - warmup) / (total_steps - warmup)
     return peak * (0.1 + 0.9 * 0.5 * (1 + math.cos(math.pi * progress)))
+
+
+def run_lr(run, step):
+    """lr schedule은 run["start"](이어 붙인 지점)부터 total_steps까지의 구간에 적용합니다."""
+    return lr_at(step - run["start"], run["total_steps"] - run["start"], run["warmup"], run["peak"])
 
 
 def epoch_order(n_windows, seed, epoch):
@@ -105,7 +115,14 @@ def parse_args(argv):
     ap.add_argument("--eval-every", type=int, default=1000)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--resume", action="store_true")
+    ap.add_argument("--continue-from", type=Path, default=None,
+                    help="끝난 학습의 state에서 이어 --max-epochs까지 학습합니다. 원본 파일은 읽기만 합니다.")
+    ap.add_argument("--peak-lr", type=float, default=PEAK_LR)
     args = ap.parse_args(argv)
+    if args.resume and args.continue_from is not None:
+        ap.error("--resume과 --continue-from은 같이 쓸 수 없습니다.")
+    if not (math.isfinite(args.peak_lr) and args.peak_lr > 0):
+        ap.error(f"--peak-lr는 0보다 큰 유한한 값이어야 합니다: {args.peak_lr}")
     for name, suffix in (("ckpt", "ckpt.pth"), ("state", "last.pth"), ("log", "train.log")):
         if getattr(args, name) is None:
             setattr(args, name, Path(f"data/{args.config}_{suffix}"))
@@ -121,6 +138,11 @@ def parse_args(argv):
 def check_outputs(args):
     if args.resume and not args.state.is_file():
         raise SystemExit(f"--resume할 state가 없습니다: {args.state}")
+    if args.continue_from is not None:
+        if not args.continue_from.is_file():
+            raise SystemExit(f"--continue-from할 state가 없습니다: {args.continue_from}")
+        if args.continue_from.resolve() in (args.state.resolve(), args.ckpt.resolve()):
+            raise SystemExit("--continue-from 원본과 --state/--ckpt는 다른 파일이어야 합니다.")
     if not args.resume and (args.state.exists() or args.ckpt.exists()):
         raise SystemExit(f"{args.state} 또는 {args.ckpt}가 이미 있습니다. 덮어쓰지 않습니다.\n"
                          "  이어서 학습하려면 --resume, 새로 시작하려면 파일을 옮기거나 지우세요.")
@@ -141,17 +163,27 @@ def build_model(cfg, device, args):
 
 def new_run(args, steps_per_epoch, data_key):
     """처음 시작할 때의 진행 상태. 이 dict의 key가 그대로 state 파일에 저장됩니다."""
+    return plan_schedule(args, steps_per_epoch, {"step": 0, "epoch": 0, "position": 0,
+                                                 "data_key": data_key})
+
+
+def plan_schedule(args, steps_per_epoch, run):
+    """run["step"]부터 --max-epochs(또는 --max-steps)까지의 lr 구간을 정하고 best·patience를 새로 셉니다."""
     total_steps, limit = args.max_epochs * steps_per_epoch, "epoch_cap"
     if args.max_steps is not None and args.max_steps < total_steps:
         total_steps, limit = args.max_steps, "max_steps"
+    span = total_steps - run["step"]
+    if span <= 0:
+        raise SystemExit(f"이미 step {run['step']}까지 학습했습니다. --max-epochs/--max-steps를 늘리세요 "
+                         f"(지금 목표 {total_steps}).")
     warmup = args.warmup_steps
     if warmup is None:
-        warmup = min(2000, total_steps // 10)
-    if not 0 <= warmup < total_steps:
-        raise SystemExit(f"warmup {warmup}은 0 이상 total_steps {total_steps} 미만이어야 합니다.")
-    return {"step": 0, "epoch": 0, "position": 0, "total_steps": total_steps, "warmup": warmup,
-            "limit": limit, "data_key": data_key, "best": math.inf, "stop_ref": math.inf,
-            "patience": 0}
+        warmup = min(2000, span // 10)
+    if not 0 <= warmup < span:
+        raise SystemExit(f"warmup {warmup}은 0 이상 학습할 step 수 {span} 미만이어야 합니다.")
+    return {**run, "total_steps": total_steps, "warmup": warmup, "limit": limit,
+            "best": math.inf, "stop_ref": math.inf, "patience": 0,
+            "start": run["step"], "peak": args.peak_lr}
 
 
 def save_state(path, run, weights, device):
@@ -176,7 +208,7 @@ def load_state(path, data_key, model, optimizer, device):
     if device.type == "cuda" and state["cuda_rng"]:
         torch.cuda.set_rng_state_all(state["cuda_rng"])
     np.random.set_state(state["numpy_rng"])
-    return {key: state[key] for key in RUN_KEYS}
+    return {key: state[key] if key in state else RUN_DEFAULTS[key] for key in RUN_KEYS}
 
 
 def run_eval(args, run, model, optimizer, segments, device, autocast,
@@ -208,7 +240,7 @@ def run_eval(args, run, model, optimizer, segments, device, autocast,
     train_loss = f"{np.mean(train_losses):.4f}" if train_losses else ""
     speed = f"{len(train_losses) * step_tokens / train_seconds:.0f}" if train_losses else ""
     row = [step, step * step_tokens,
-           f"{lr_at(step, run['total_steps'], run['warmup']):.6g}", train_loss,
+           f"{run_lr(run, step):.6g}", train_loss,
            *(f"{results[n][0]:.4f}" for n in DEV_SEGMENTS), f"{dev_mean:.4f}",
            *(f"{results[n][0]:.4f}" for n in VAL_SEGMENTS), speed,
            f"{time.time() - started:.0f}"]
@@ -237,13 +269,14 @@ def train_loop(args, run, model, optimizer, train_ids, segments, device, autocas
         run_eval(args, run, model, optimizer, segments, device, autocast,
                  train_losses, train_seconds, started)
     while run["step"] < run["total_steps"] and not (
-            run["patience"] >= PATIENCE and run["step"] >= run["total_steps"] / 2):
+            run["patience"] >= PATIENCE
+            and run["step"] - run["start"] >= (run["total_steps"] - run["start"]) / 2):
         tick = time.time()
         if run["position"] + batch > n_windows:
             run["epoch"], run["position"] = run["epoch"] + 1, 0
             order = epoch_order(n_windows, seed, run["epoch"])
         for group in optimizer.param_groups:
-            group["lr"] = lr_at(run["step"] + 1, run["total_steps"], run["warmup"])
+            group["lr"] = run_lr(run, run["step"] + 1)
         optimizer.zero_grad(set_to_none=True)
         step_loss = 0.0
         for _ in range(args.accum):
@@ -289,6 +322,9 @@ def main(argv=None, cfg=None, device=None):
                        enabled=args.precision == "bf16")
     if args.resume:
         run = load_state(args.state, data_key, model, optimizer, device)
+    elif args.continue_from is not None:
+        done = load_state(args.continue_from, data_key, model, optimizer, device)
+        run = plan_schedule(args, steps_per_epoch, {k: done[k] for k in ("step", "epoch", "position", "data_key")})
     else:
         run = new_run(args, steps_per_epoch, data_key)
 
