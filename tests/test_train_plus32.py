@@ -268,5 +268,9 @@ def test_fast_attention_matches_course_attention():
     a, _ = tp.build_model(cfg, torch.device("cpu"), args)
     b, _ = tp.build_model(cfg, torch.device("cpu"), fast)
     ids = torch.randint(0, cfg["vocab_size"], (2, 8))
+    assert all(blk.att.forward.func is tp.fused_attention_forward for blk in b.trf_blocks)
     assert a.state_dict().keys() == b.state_dict().keys()
     assert torch.allclose(a(ids), b(ids), atol=1e-5)
+    # --compile도 state_dict key를 바꾸지 않아 교재 GPTModel에 그대로 load됩니다
+    c, _ = tp.build_model(cfg, torch.device("cpu"), tp.parse_args(["--precision", "fp32", "--compile"]))
+    assert c.state_dict().keys() == a.state_dict().keys()

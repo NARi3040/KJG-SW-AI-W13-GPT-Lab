@@ -372,7 +372,8 @@ def main(argv=None, cfg=None, device=None):
 
     remaining = (run["total_steps"] - run["step"]) * batch * ctx
     print(f"device {device} | {args.precision} | train {len(train_ids):,} tokens | "
-          f"{steps_per_epoch:,} steps/epoch")
+          f"{steps_per_epoch:,} steps/epoch | micro-batch {args.micro_batch} x accum {args.accum} | "
+          f"fast-attention {args.fast_attention} | compile {args.compile}")
     print(f"계획: step {run['step']:,} -> {run['total_steps']:,} (warmup {run['warmup']:,}), "
           f"{remaining:,} tokens, "
           f"ETA 약 {remaining / TOKENS_PER_SEC[args.precision] / 3600:.2f} h (eval 제외)", flush=True)
