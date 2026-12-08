@@ -13,3 +13,12 @@ data/*.npz
 data/nsmc_bpe_vocab_basic.json
 .vscode/
 .env
+
+# plus32 experiment (tools/fetch_corpus.py, fast_bpe.py, train_plus32.py)
+data/raw/
+data/plus32/
+data/bpe_vocab_plus32.json
+*.parquet
+*.bin
+*.tmp
+data/*.log
