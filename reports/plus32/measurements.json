@@ -80,7 +80,11 @@
       "chars": 5054345,
       "train_s": 29.0,
       "wall_with_sampling_s": 76.9,
-      "maxrss_gb": 1.9
+      "maxrss_gb": 1.9,
+      "course_train_s": 8660.5,
+      "speedup": 298.6,
+      "sha256_both": "33edbea0b1fce4b748c45513effd04575bf65980f50f20bbbad612d28ed504de",
+      "course_vs_fast": "cmp: byte-identical (교재 trainer 5M 실행 결과와 같음)"
     },
     "reviews": "sonnet: 작은 입력 전수 615k + 무작위 60k 불일치 0 / hydrogen: differential 6,528건 불일치 0"
   },

@@ -1,0 +1,15 @@
+device cuda | bf16 | train 1,728,250,829 tokens | 52,742 steps/epoch
+계획: step 0 -> 52,742 (warmup 2,000), 1,728,249,856 tokens, ETA 약 6.86 h (eval 제외)
+step=0 tokens=0 lr=0 train_loss= dev_wiki=8.8697 dev_namu=8.8677 dev_nsmc=8.8738 dev_mean=8.8688 val_nsmc=8.8705 val_wiki=8.8683 tok_per_s= elapsed_s=8 *best
+step=1000 tokens=32768000 lr=0.0003 train_loss=7.0474 dev_wiki=5.6418 dev_namu=5.9350 dev_nsmc=6.7112 dev_mean=5.8759 val_nsmc=6.7086 val_wiki=5.7421 tok_per_s=73585 elapsed_s=462 *best
+step=2000 tokens=65536000 lr=0.0006 train_loss=5.5540 dev_wiki=4.7704 dev_namu=5.2013 dev_nsmc=5.9992 dev_mean=5.0939 val_nsmc=5.9973 val_wiki=4.9301 tok_per_s=73717 elapsed_s=915 *best
+step=3000 tokens=98304000 lr=0.000599483 train_loss=4.8886 dev_wiki=4.1486 dev_namu=4.6851 dev_nsmc=5.6273 dev_mean=4.5483 val_nsmc=5.6189 val_wiki=4.3673 tok_per_s=73711 elapsed_s=1367 *best
+step=4000 tokens=131072000 lr=0.000597933 train_loss=4.5613 dev_wiki=3.9480 dev_namu=4.5020 dev_nsmc=5.4653 dev_mean=4.3602 val_nsmc=5.4578 val_wiki=4.1851 tok_per_s=73534 elapsed_s=1821 *best
+step=5000 tokens=163840000 lr=0.000595356 train_loss=4.4186 dev_wiki=3.8355 dev_namu=4.3999 dev_nsmc=5.3600 dev_mean=4.2541 val_nsmc=5.3497 val_wiki=4.0820 tok_per_s=72733 elapsed_s=2280 *best
+step=6000 tokens=196608000 lr=0.000591762 train_loss=4.3280 dev_wiki=3.7569 dev_namu=4.3244 dev_nsmc=5.2589 dev_mean=4.1760 val_nsmc=5.2418 val_wiki=4.0045 tok_per_s=72724 elapsed_s=2739 *best
+step=7000 tokens=229376000 lr=0.000587166 train_loss=4.2633 dev_wiki=3.6974 dev_namu=4.2719 dev_nsmc=5.2167 dev_mean=4.1216 val_nsmc=5.2010 val_wiki=3.9433 tok_per_s=73727 elapsed_s=3192 *best
+step=8000 tokens=262144000 lr=0.000581584 train_loss=4.2161 dev_wiki=3.6577 dev_namu=4.2295 dev_nsmc=5.1762 dev_mean=4.0803 val_nsmc=5.1565 val_wiki=3.9012 tok_per_s=73712 elapsed_s=3644 *best
+step=9000 tokens=294912000 lr=0.000575038 train_loss=4.1756 dev_wiki=3.6178 dev_namu=4.1969 dev_nsmc=5.1331 dev_mean=4.0444 val_nsmc=5.1208 val_wiki=3.8567 tok_per_s=72560 elapsed_s=4104 *best
+step=10000 tokens=327680000 lr=0.000567552 train_loss=4.1452 dev_wiki=3.5898 dev_namu=4.1698 dev_nsmc=5.1285 dev_mean=4.0183 val_nsmc=5.1103 val_wiki=3.8314 tok_per_s=71461 elapsed_s=4571 *best
+step=11000 tokens=360448000 lr=0.000559157 train_loss=4.1186 dev_wiki=3.5564 dev_namu=4.1456 dev_nsmc=5.1084 dev_mean=3.9910 val_nsmc=5.0981 val_wiki=3.7974 tok_per_s=72084 elapsed_s=5034 *best
+step=12000 tokens=393216000 lr=0.000549883 train_loss=4.0924 dev_wiki=3.5412 dev_namu=4.1213 dev_nsmc=5.0500 dev_mean=3.9680 val_nsmc=5.0377 val_wiki=3.7805 tok_per_s=72411 elapsed_s=5495 *best

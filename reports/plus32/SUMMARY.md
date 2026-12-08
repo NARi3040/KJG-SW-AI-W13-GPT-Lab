@@ -17,6 +17,12 @@
 | namu | 565,293 | 523,263 | 2,605,115,384 | 999,863 | 7 |
 | nsmc | 137,996 | 131,073 | 4,638,506 | 96,032 | 4,273 |
 
+## 학습 진행
+
+- 기록된 eval 수: 13 / 마지막 step 12000 (393M tokens)
+- 학습 시간: 1.53 h (eval 기록 기준, resume 구간 합산)
+- step 0 dev loss: 8.8688 -> best dev loss 3.9680 (step 12000)
+
 ## 고정 val BPC
 
 | 모델 | NSMC | 위키 | 전체 |
@@ -28,10 +34,16 @@
 - `bench_gate_plus32.txt`: 빠른 encoder와 교재 encoder 출력 비교 (불일치 0건이어야 함)
 - `chart_bpc.png`: 그래프
 - `chart_corpus.png`: 그래프
+- `chart_lr_speed.png`: 그래프
 - `chart_precision.png`: 그래프
+- `chart_train_loss.png`: 그래프
 - `encode_plus32.txt`: bin 파일별 token 수와 encode 시간
 - `eval_bpc_plus13m.txt`: tools/eval_bpc.py 출력 원문
 - `measurements.json`: 세션 중 측정값 (정밀도별 속도, fast BPE 속도, vocab probe 시간 등)
 - `raw/ac7_resume_test.log`: 중단 후 --resume 테스트 로그
 - `raw/corpus_manifest.json`: 코퍼스 출처별 행·문서·글자 수, val 제외 내역
+- `raw/gpu_usage.csv`: 학습 중 1분마다 nvidia-smi 기록 (사용률, 메모리, 온도, 전력)
+- `raw/train_log.csv`: train_plus32.py eval 기록 (loss, lr, 속도, 경과 시간)
+- `raw/train_stdout.txt`: train_plus32.py 화면 출력 (총 step 계획, eval 줄)
 - `raw/vocab_sample.json`: vocab 학습 표본 구성
+- `raw/vocab_train.log`: vocab 6000 학습 로그

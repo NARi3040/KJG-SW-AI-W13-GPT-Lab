@@ -1,0 +1,2 @@
+vocab 6000 | 샘플 5,054,345자 | train_wiki.txt 752,101, train_namu.txt 3,723,411, train_nsmc.txt 502,715
+8660.5초 | 어휘 6000개, merge 5740개 -> data/bpe_vocab_plus32.json
