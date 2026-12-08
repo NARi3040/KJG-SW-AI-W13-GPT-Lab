@@ -8,12 +8,42 @@
   "precision_bench": {
     "_setup": "plus32 모델, batch 32 x ctx 256, train step 속도. 같은 측정을 두 번 했습니다.",
     "runs": [
-      {"precision": "fp32", "tok_per_s": 49103, "ms_per_step": 166.8, "peak_gb": 6.6},
-      {"precision": "tf32", "tok_per_s": 57027, "ms_per_step": 143.7, "peak_gb": 6.6},
-      {"precision": "bf16", "tok_per_s": 70837, "ms_per_step": 115.6, "peak_gb": 5.6},
-      {"precision": "fp32", "tok_per_s": 48484, "ms_per_step": 169.0, "peak_gb": 6.6},
-      {"precision": "tf32", "tok_per_s": 56275, "ms_per_step": 145.6, "peak_gb": 6.6},
-      {"precision": "bf16", "tok_per_s": 68408, "ms_per_step": 119.8, "peak_gb": 5.6}
+      {
+        "precision": "fp32",
+        "tok_per_s": 49103,
+        "ms_per_step": 166.8,
+        "peak_gb": 6.6
+      },
+      {
+        "precision": "tf32",
+        "tok_per_s": 57027,
+        "ms_per_step": 143.7,
+        "peak_gb": 6.6
+      },
+      {
+        "precision": "bf16",
+        "tok_per_s": 70837,
+        "ms_per_step": 115.6,
+        "peak_gb": 5.6
+      },
+      {
+        "precision": "fp32",
+        "tok_per_s": 48484,
+        "ms_per_step": 169.0,
+        "peak_gb": 6.6
+      },
+      {
+        "precision": "tf32",
+        "tok_per_s": 56275,
+        "ms_per_step": 145.6,
+        "peak_gb": 6.6
+      },
+      {
+        "precision": "bf16",
+        "tok_per_s": 68408,
+        "ms_per_step": 119.8,
+        "peak_gb": 5.6
+      }
     ],
     "batch64": "OOM (GPU 공유로 여유 메모리 부족) -> micro-batch 32 x grad accum 4 사용"
   },
@@ -38,5 +68,42 @@
     "step0_dev_loss": 8.863,
     "best_dev_loss": 8.705,
     "result": "PASS (lr 6e-05, stop reason=max_steps, load_checkpoint ok)"
+  },
+  "fast_vocab_trainer": {
+    "_setup": "증분 BPE trainer(tools/fast_bpe.py train_fast) vs 교재 BPETokenizer.train, vocab 6000",
+    "probe_500k": {
+      "course_s": 828.4,
+      "fast_s": 2.8,
+      "merges_equal": "5740/5740, 결과 파일 byte-identical"
+    },
+    "real_5m": {
+      "chars": 5054345,
+      "train_s": 29.0,
+      "wall_with_sampling_s": 76.9,
+      "maxrss_gb": 1.9
+    },
+    "reviews": "sonnet: 작은 입력 전수 615k + 무작위 60k 불일치 0 / hydrogen: differential 6,528건 불일치 0"
+  },
+  "encode": {
+    "_setup": "tools/fast_bpe.py encode, 16 프로세스, vocab 6000",
+    "train_tokens": 1728250829,
+    "train_wall_s": 872.97,
+    "dev_tokens": {
+      "wiki": 330216,
+      "namu": 531986,
+      "nsmc": 54988
+    },
+    "val_tokens": {
+      "nsmc": 68116,
+      "wiki": 660304
+    },
+    "bench_gate": {
+      "lines": 10000,
+      "chars": 714383,
+      "mismatches": 0,
+      "course_chars_per_s": 1415,
+      "fast_chars_per_s": 468608,
+      "speedup": 331.1
+    }
   }
 }

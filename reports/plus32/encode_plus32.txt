@@ -1,0 +1,7 @@
+tokens 1,728,250,829 -> data/plus32/train.bin
+wall 872.97 s maxrss 37648 KB
+tokens 330,216 -> data/plus32/dev_wiki.bin
+tokens 531,986 -> data/plus32/dev_namu.bin
+tokens 54,988 -> data/plus32/dev_nsmc.bin
+tokens 68,116 -> data/plus32/val_nsmc.bin
+tokens 660,304 -> data/plus32/val_wiki.bin

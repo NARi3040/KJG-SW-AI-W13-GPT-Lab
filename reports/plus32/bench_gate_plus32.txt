@@ -1,0 +1,4 @@
+lines 10,000 + edge 7 | chars 714,383
+mismatches 0
+course 1,415 chars/s | fast 468,608 chars/s
+speedup 331.1x

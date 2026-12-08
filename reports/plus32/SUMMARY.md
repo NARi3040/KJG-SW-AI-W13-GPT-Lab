@@ -25,10 +25,13 @@
 
 ## 파일
 
+- `bench_gate_plus32.txt`: 빠른 encoder와 교재 encoder 출력 비교 (불일치 0건이어야 함)
 - `chart_bpc.png`: 그래프
 - `chart_corpus.png`: 그래프
 - `chart_precision.png`: 그래프
+- `encode_plus32.txt`: bin 파일별 token 수와 encode 시간
 - `eval_bpc_plus13m.txt`: tools/eval_bpc.py 출력 원문
 - `measurements.json`: 세션 중 측정값 (정밀도별 속도, fast BPE 속도, vocab probe 시간 등)
 - `raw/ac7_resume_test.log`: 중단 후 --resume 테스트 로그
 - `raw/corpus_manifest.json`: 코퍼스 출처별 행·문서·글자 수, val 제외 내역
+- `raw/vocab_sample.json`: vocab 학습 표본 구성

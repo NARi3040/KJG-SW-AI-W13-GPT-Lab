@@ -21,6 +21,8 @@ COPIES = {
     ROOT / "data/bpe_vocab_plus32.json.sample.json": "vocab_sample.json",
     ROOT / "data/plus32/vocab_train.log": "vocab_train.log",
     ROOT / "data/plus32_train.log": "train_log.csv",
+    ROOT / "data/plus32_stdout.log": "train_stdout.txt",
+    ROOT / "data/plus32_gpu.csv": "gpu_usage.csv",
     ROOT / ".omc/logs/ac7_resume.log": "ac7_resume_test.log",
 }
 # 이름 -> (config, 출력 파일, 만드는 명령)
@@ -41,6 +43,10 @@ DESCRIPTIONS = {
     "vocab_train.log": "vocab 6000 학습 로그",
     "train_log.csv": "train_plus32.py eval 기록 (loss, lr, 속도, 경과 시간)",
     "ac7_resume_test.log": "중단 후 --resume 테스트 로그",
+    "train_stdout.txt": "train_plus32.py 화면 출력 (총 step 계획, eval 줄)",
+    "gpu_usage.csv": "학습 중 1분마다 nvidia-smi 기록 (사용률, 메모리, 온도, 전력)",
+    "bench_gate_plus32.txt": "빠른 encoder와 교재 encoder 출력 비교 (불일치 0건이어야 함)",
+    "encode_plus32.txt": "bin 파일별 token 수와 encode 시간",
 }
 
 

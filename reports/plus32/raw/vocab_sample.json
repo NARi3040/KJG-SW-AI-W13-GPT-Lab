@@ -1,0 +1,10 @@
+{
+  "sources": {
+    "data/plus32/train_wiki.txt": 752101,
+    "data/plus32/train_namu.txt": 3723411,
+    "data/plus32/train_nsmc.txt": 502715
+  },
+  "total": 4978227,
+  "seed": 42,
+  "nsmc_share": 0.1
+}
