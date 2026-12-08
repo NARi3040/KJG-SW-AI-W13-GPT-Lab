@@ -261,6 +261,13 @@ def append_log(path, line):
         f.write(line + "\n")
 
 
+def is_finished(run):
+    """total_steps에 닿았거나, 이어 붙인 구간의 50%를 지난 뒤 patience가 다 찼으면 끝입니다."""
+    return run["step"] >= run["total_steps"] or (
+        run["patience"] >= PATIENCE
+        and run["step"] - run["start"] >= (run["total_steps"] - run["start"]) / 2)
+
+
 def train_loop(args, run, model, optimizer, train_ids, segments, device, autocast):
     """total_steps 또는 early stop까지 학습합니다."""
     ctx = model.pos_emb.num_embeddings
@@ -274,9 +281,7 @@ def train_loop(args, run, model, optimizer, train_ids, segments, device, autocas
     if not args.resume:
         run_eval(args, run, model, optimizer, segments, device, autocast,
                  train_losses, train_seconds, started)
-    while run["step"] < run["total_steps"] and not (
-            run["patience"] >= PATIENCE
-            and run["step"] - run["start"] >= (run["total_steps"] - run["start"]) / 2):
+    while not is_finished(run):
         tick = time.time()
         if run["position"] + batch > n_windows:
             run["epoch"], run["position"] = run["epoch"] + 1, 0
@@ -330,7 +335,7 @@ def main(argv=None, cfg=None, device=None):
         run = load_state(args.state, data_key, model, optimizer, device)
     elif args.continue_from is not None:
         done = load_state(args.continue_from, data_key, model, optimizer, device)
-        if done["step"] < done["total_steps"] and done["patience"] < PATIENCE:
+        if not is_finished(done):
             raise SystemExit(f"{args.continue_from}의 학습이 아직 끝나지 않았습니다 "
                              f"(step {done['step']}/{done['total_steps']}). 끝난 뒤에 이어 붙이세요.")
         run = plan_schedule(args, steps_per_epoch, {k: done[k] for k in ("step", "epoch", "position", "data_key")})

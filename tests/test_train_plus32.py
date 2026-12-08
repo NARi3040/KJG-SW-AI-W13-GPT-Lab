@@ -220,7 +220,9 @@ def test_continue_from_finished_run_adds_epochs(tmp_path, monkeypatch):
     # 덜 끝난 state, checkpoint 파일은 이어 붙이지 않습니다
     half = torch.load(src, weights_only=False)
     torch.save({**half, "step": 2}, tmp_path / "half_last.pth")
-    for bad in ("half_last.pth", "ep1_ckpt.pth"):
+    # patience는 찼지만 50% 전에 끊긴 state도 덜 끝난 것입니다
+    torch.save({**half, "step": 1, "patience": tp.PATIENCE + 1}, tmp_path / "early_last.pth")
+    for bad in ("half_last.pth", "early_last.pth", "ep1_ckpt.pth"):
         with pytest.raises(SystemExit):
             run(f"no_{bad}", "--continue-from", str(tmp_path / bad), "--max-epochs", "3")
 
