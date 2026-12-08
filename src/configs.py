@@ -49,6 +49,17 @@ PLUS_CONFIG = {
     "qkv_bias": False,
 }
 
+# 실험용 31.5M 설정 (과제 baseline 아님). tools/train_plus32.py, vocab은 data/bpe_vocab_plus32.json.
+PLUS32_CONFIG = {
+    "vocab_size": 6000,
+    "context_length": 256,
+    "emb_dim": 512,
+    "n_heads": 8,
+    "n_layers": 8,
+    "drop_rate": 0.1,
+    "qkv_bias": False,
+}
+
 SMOKE_TRAIN = {"batch_size": 4, "learning_rate": 1e-3, "weight_decay": 0.1,
                "num_epochs": 1, "eval_freq": 20, "eval_iter": 3, "grad_clip": 1.0}
 
