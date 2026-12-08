@@ -137,8 +137,6 @@ def parse_args(argv):
     ap.add_argument("--fast-attention", action="store_true",
                     help="attention을 F.scaled_dot_product_attention으로 계산합니다. checkpoint는 그대로 호환됩니다.")
     ap.add_argument("--compile", action="store_true", help="torch.compile로 학습합니다(시작할 때 컴파일 시간이 듭니다).")
-    ap.add_argument("--compile-mode", choices=("default", "reduce-overhead", "max-autotune-no-cudagraphs"),
-                    default="default", help="--compile의 mode. reduce-overhead는 CUDA graphs를 씁니다.")
     ap.add_argument("--fused-adamw", action="store_true", help="AdamW를 fused kernel로 계산합니다.")
     args = ap.parse_args(argv)
     if args.resume and args.continue_from is not None:
@@ -182,7 +180,7 @@ def build_model(cfg, device, args):
             if isinstance(m, MultiHeadAttention):
                 m.forward = partial(fused_attention_forward, m)
     if args.compile:
-        model.compile(mode=args.compile_mode)   # in-place라 state_dict key가 바뀌지 않습니다
+        model.compile()   # in-place라 state_dict key가 바뀌지 않습니다
     params = list(model.parameters())
     optimizer = torch.optim.AdamW(
         [{"params": [p for p in params if p.dim() >= 2], "weight_decay": 0.1},
@@ -235,7 +233,10 @@ def load_state(path, data_key, model, optimizer, device):
         model.load_state_dict(state["model_state_dict"])
     except RuntimeError as e:
         raise SystemExit(f"{path}의 모델 크기가 지금 config와 다릅니다. --config를 확인하세요.\n  {e}") from e
-    optimizer.load_state_dict(state["optimizer_state_dict"])
+    opt_state = state["optimizer_state_dict"]
+    for group in opt_state["param_groups"]:   # 저장할 때와 달라도 지금 --fused-adamw를 따릅니다
+        group["fused"] = optimizer.param_groups[0]["fused"]
+    optimizer.load_state_dict(opt_state)
     torch.set_rng_state(state["torch_rng"])
     if device.type == "cuda" and state["cuda_rng"]:
         torch.cuda.set_rng_state_all(state["cuda_rng"])
@@ -379,7 +380,7 @@ def main(argv=None, cfg=None, device=None):
     remaining = (run["total_steps"] - run["step"]) * batch * ctx
     print(f"device {device} | {args.precision} | train {len(train_ids):,} tokens | "
           f"{steps_per_epoch:,} steps/epoch | micro-batch {args.micro_batch} x accum {args.accum} | "
-          f"fast-attention {args.fast_attention} | compile {args.compile} ({args.compile_mode}) | "
+          f"fast-attention {args.fast_attention} | compile {args.compile} | "
           f"fused-adamw {args.fused_adamw}")
     print(f"계획: step {run['step']:,} -> {run['total_steps']:,} (warmup {run['warmup']:,}), "
           f"{remaining:,} tokens, "

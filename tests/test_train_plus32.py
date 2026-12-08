@@ -233,6 +233,12 @@ def test_continue_from_finished_run_adds_epochs(tmp_path, monkeypatch):
     got = tp.load_state(tmp_path / "old_last.pth", old["data_key"], m, opt, torch.device("cpu"))
     assert (got["start"], got["peak"]) == (0, tp.PEAK_LR)
 
+    # --fused-adamw는 저장된 optimizer 설정에 덮이지 않습니다 (양방향)
+    for flags, want in ((["--fused-adamw"], True), ([], None)):
+        m, opt = tp.build_model(CFG, torch.device("cpu"), tp.parse_args(["--precision", "fp32", *flags]))
+        tp.load_state(tmp_path / "ep3_last.pth", old["data_key"], m, opt, torch.device("cpu"))
+        assert all(g["fused"] is want for g in opt.param_groups)
+
 
 def test_continue_early_stop_waits_for_half_of_added_steps(tmp_path, monkeypatch):
     write_bins(tmp_path, 97)
