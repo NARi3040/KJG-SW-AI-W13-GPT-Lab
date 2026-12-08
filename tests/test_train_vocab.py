@@ -36,3 +36,37 @@ def test_sample_sources_rejects_bad_input(tmp_path):
         sample_sources([a], None, 0, 0.1, 0)
     with pytest.raises(SystemExit):
         sample_sources([a], None, 1000, 1.5, 0)
+
+
+def test_sample_sources_rejects_zero_byte(tmp_path):
+    empty = tmp_path / "empty.txt"
+    empty.write_text("", encoding="utf-8")
+    with pytest.raises(SystemExit):
+        sample_sources([empty], None, 1000, 0.1, 0)
+
+
+def test_main_rejects_nonpositive_chars(monkeypatch, tmp_path):
+    from train_vocab import main
+
+    monkeypatch.setattr(sys, "argv", ["train_vocab.py", "--chars", "0", "--out", str(tmp_path / "v.json")])
+    with pytest.raises(SystemExit):
+        main()
+
+
+def test_main_sources_writes_sample_json_atomically(monkeypatch, tmp_path):
+    import json
+    from train_vocab import main
+
+    a = _write(tmp_path / "a.txt", ["안녕하세요 테스트 문장입니다 " * 5])
+    out = tmp_path / "vocab.json"
+    monkeypatch.setattr(sys, "argv", [
+        "train_vocab.py", "--vocab-size", "270", "--chars", "100",
+        "--sources", str(a), "--out", str(out), "--seed", "7",
+    ])
+    main()
+    assert out.is_file()
+    assert not (tmp_path / "vocab.json.tmp").exists()
+    sample = json.loads((tmp_path / "vocab.json.sample.json").read_text(encoding="utf-8"))
+    assert sample["seed"] == 7
+    assert sample["total"] > 0
+    assert str(a) in sample["sources"]

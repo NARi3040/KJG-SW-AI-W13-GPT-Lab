@@ -37,11 +37,12 @@ class FastEncoder:
 
     def __init__(self, tokenizer):
         self.ranks = {pair: r for r, pair in enumerate(tokenizer.merges)}
-        assert len(self.ranks) == len(tokenizer.merges), "merges에 중복 pair가 있습니다"
+        if len(self.ranks) != len(tokenizer.merges):
+            raise ValueError("merges에 중복 pair가 있습니다")
         # 병합이 앞선 token만 참조해야 순차 적용(과제 encode)과 결과가 같습니다.
         for pair, r in self.ranks.items():
-            assert len(pair) == 2 and all(0 <= i < FIRST_MERGE_ID + r for i in pair), \
-                f"잘못된 merge {r}: {pair}"
+            if len(pair) != 2 or not all(0 <= i < FIRST_MERGE_ID + r for i in pair):
+                raise ValueError(f"잘못된 merge {r}: {pair}")
 
     def encode(self, text):
         tok = [b + BYTE_OFFSET for b in text.encode("utf-8")]
@@ -156,27 +157,32 @@ def encode_files(vocab, files, out, repeat=1, workers=16):
     tmp = str(out) + ".tmp"
     Path(out).parent.mkdir(parents=True, exist_ok=True)
     count = 0
-    with open(tmp, "wb") as f:
-        with Pool(workers, initializer=_init_worker, initargs=(str(vocab),)) as pool:
-            for buf in pool.imap(_encode_line, iter_lines(files), chunksize=64):
-                ids = np.frombuffer(buf, dtype=np.uint16)
-                assert ids.max() < vocab_size, f"vocab 밖의 token ID: {ids.max()}"
-                f.write(buf)
-                count += len(ids)
-        if not count:
-            raise SystemExit("encode할 줄이 없습니다 (빈 줄만 있음)")
-        # 다시 encode하지 않고 첫 번째 사본을 이어 붙입니다.
-        f.flush()
-        size = f.tell()
-        with open(tmp, "rb") as src:
-            for _ in range(repeat - 1):
-                src.seek(0)
-                left = size
-                while left:
-                    chunk = src.read(min(left, 1 << 24))
-                    f.write(chunk)
-                    left -= len(chunk)
-    os.replace(tmp, out)
+    try:
+        with open(tmp, "wb") as f:
+            with Pool(workers, initializer=_init_worker, initargs=(str(vocab),)) as pool:
+                for buf in pool.imap(_encode_line, iter_lines(files), chunksize=64):
+                    ids = np.frombuffer(buf, dtype=np.uint16)
+                    if ids.size and ids.max() >= vocab_size:
+                        raise ValueError(f"vocab 밖의 token ID: {ids.max()}")
+                    f.write(buf)
+                    count += len(ids)
+            if not count:
+                raise SystemExit("encode할 줄이 없습니다 (빈 줄만 있음)")
+            # 다시 encode하지 않고 첫 번째 사본을 이어 붙입니다.
+            f.flush()
+            size = f.tell()
+            with open(tmp, "rb") as src:
+                for _ in range(repeat - 1):
+                    src.seek(0)
+                    left = size
+                    while left:
+                        chunk = src.read(min(left, 1 << 24))
+                        f.write(chunk)
+                        left -= len(chunk)
+        os.replace(tmp, out)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
     return count * repeat
 
 

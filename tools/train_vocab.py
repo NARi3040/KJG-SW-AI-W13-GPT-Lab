@@ -11,6 +11,8 @@
 --sources를 주면 큰 파일을 통째로 읽지 않고 줄 단위로 무작위 표본을 뽑습니다(plus32용).
 """
 import argparse
+import json
+import os
 import random
 import sys
 import time
@@ -52,14 +54,17 @@ def sample_sources(sources, nsmc_path, chars, nsmc_share, seed):
         raise SystemExit(f"--chars는 양수, --nsmc-share는 [0, 1) 범위여야 합니다: {chars}, {nsmc_share}")
     paths = [Path(s) for s in sources] + ([Path(nsmc_path)] if nsmc_path else [])
     for path in paths:
-        if not path.exists():
+        if not path.is_file():
             raise SystemExit(f"파일이 없습니다: {path}")
     rng = random.Random(seed)
     sizes = [path.stat().st_size for path in map(Path, sources)]
+    total_size = sum(sizes)
+    if total_size == 0:
+        raise SystemExit(f"모든 --sources 파일이 비어 있습니다: {', '.join(map(str, sources))}")
     rest = chars * (1.0 - nsmc_share) if nsmc_path else chars
     lines, composition = [], {}
     for path, size in zip(sources, sizes):
-        picked = sample_lines(path, rest * size / sum(sizes), rng)
+        picked = sample_lines(path, rest * size / total_size, rng)
         composition[str(path)] = sum(map(len, picked))
         lines += picked
     if nsmc_path:
@@ -86,6 +91,8 @@ def main():
     args = ap.parse_args()
     if args.vocab_size <= 260:
         raise SystemExit(f"--vocab-size는 260보다 커야 합니다: {args.vocab_size}")
+    if args.chars <= 0:
+        raise SystemExit(f"--chars는 양수여야 합니다: {args.chars}")
 
     out = Path(args.out)
     if out.exists() and not args.force:
@@ -110,7 +117,28 @@ def main():
 
     t0 = time.time()
     tokenizer = BPETokenizer(vocab_size=args.vocab_size).train(corpus)
-    tokenizer.save(out)
+    tmp_out = Path(f"{out}.tmp")
+    try:
+        tokenizer.save(tmp_out)
+        os.replace(tmp_out, out)
+    except BaseException:
+        tmp_out.unlink(missing_ok=True)
+        raise
+    if args.sources:
+        sample_path = Path(f"{out}.sample.json")
+        sample_tmp = Path(f"{sample_path}.tmp")
+        payload = {
+            "sources": composition,
+            "total": sum(composition.values()),
+            "seed": args.seed,
+            "nsmc_share": args.nsmc_share,
+        }
+        try:
+            sample_tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+            os.replace(sample_tmp, sample_path)
+        except BaseException:
+            sample_tmp.unlink(missing_ok=True)
+            raise
     print(f"{time.time() - t0:.1f}초 | 어휘 {len(tokenizer.id_to_token)}개, "
           f"merge {len(tokenizer.merges)}개 -> {out}")
 

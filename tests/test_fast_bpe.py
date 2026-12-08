@@ -72,3 +72,13 @@ def test_encode_rejects_bad_input(tmp_path):
         with pytest.raises(SystemExit):
             main(base + args)
     assert not out.exists()
+
+
+def test_encode_whitespace_only_leaves_no_tmp(tmp_path):
+    ws = tmp_path / "ws.txt"
+    ws.write_text("   \n\t\n", encoding="utf-8")
+    out = tmp_path / "ws.bin"
+    with pytest.raises(SystemExit):
+        main(["encode", "--vocab", str(SMOKE_VOCAB), "--out", str(out), "--workers", "1", str(ws)])
+    assert not out.exists()
+    assert not (tmp_path / "ws.bin.tmp").exists()

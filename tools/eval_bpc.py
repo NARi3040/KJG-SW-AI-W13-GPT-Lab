@@ -157,7 +157,7 @@ def eval_segment(ids: list[int], chars: int, model, device, ctx: int, stride: in
 
 def check_anchors(config_name: str, nsmc_ids: list[int], wiki_ids: list[int],
                   nsmc_chars: int, wiki_chars: int, model, device, ctx: int,
-                  used_stride: int, batch_size: int, eval_mean_loss_ctx: float | None) -> bool:
+                  batch_size: int, eval_mean_loss_ctx: float | None) -> bool:
     """Sanity anchor (a) val ID 일치 여부와 (b) calc_loss_loader 일치를 확인합니다."""
     from train import calc_loss_loader
 
@@ -274,7 +274,7 @@ def main():
         eval_ctx_loss = total_loss if stride == ctx else None
         ok = check_anchors(
             args.config, nsmc_ids, wiki_ids, nsmc_chars, wiki_chars,
-            model, device, ctx, stride, args.batch_size, eval_ctx_loss,
+            model, device, ctx, args.batch_size, eval_ctx_loss,
         )
         if not ok:
             raise SystemExit(1)
