@@ -137,6 +137,9 @@ def parse_args(argv):
     ap.add_argument("--fast-attention", action="store_true",
                     help="attention을 F.scaled_dot_product_attention으로 계산합니다. checkpoint는 그대로 호환됩니다.")
     ap.add_argument("--compile", action="store_true", help="torch.compile로 학습합니다(시작할 때 컴파일 시간이 듭니다).")
+    ap.add_argument("--compile-mode", choices=("default", "reduce-overhead", "max-autotune-no-cudagraphs"),
+                    default="default", help="--compile의 mode. reduce-overhead는 CUDA graphs를 씁니다.")
+    ap.add_argument("--fused-adamw", action="store_true", help="AdamW를 fused kernel로 계산합니다.")
     args = ap.parse_args(argv)
     if args.resume and args.continue_from is not None:
         ap.error("--resume과 --continue-from은 같이 쓸 수 없습니다.")
@@ -179,12 +182,12 @@ def build_model(cfg, device, args):
             if isinstance(m, MultiHeadAttention):
                 m.forward = partial(fused_attention_forward, m)
     if args.compile:
-        model.compile()   # in-place라 state_dict key가 바뀌지 않습니다
+        model.compile(mode=args.compile_mode)   # in-place라 state_dict key가 바뀌지 않습니다
     params = list(model.parameters())
     optimizer = torch.optim.AdamW(
         [{"params": [p for p in params if p.dim() >= 2], "weight_decay": 0.1},
          {"params": [p for p in params if p.dim() < 2], "weight_decay": 0.0}],
-        lr=PEAK_LR, betas=(0.9, 0.95))
+        lr=PEAK_LR, betas=(0.9, 0.95), fused=args.fused_adamw or None)
     return model, optimizer
 
 
@@ -266,7 +269,7 @@ def run_eval(args, run, model, optimizer, segments, device, autocast,
     save_state(args.state, run, weights, device)
 
     step_tokens = args.micro_batch * args.accum * ctx
-    train_loss = f"{np.mean(train_losses):.4f}" if train_losses else ""
+    train_loss = f"{torch.stack(train_losses).mean().item():.4f}" if train_losses else ""
     speed = f"{len(train_losses) * step_tokens / train_seconds:.0f}" if train_losses else ""
     row = [step, step * step_tokens,
            f"{run_lr(run, step):.6g}", train_loss,
@@ -324,9 +327,12 @@ def train_loop(args, run, model, optimizer, train_ids, segments, device, autocas
         torch.nn.utils.clip_grad_norm_(params, 1.0)
         optimizer.step()
         run["step"] += 1
-        train_losses.append(float(step_loss))
+        train_losses.append(step_loss)   # GPU tensor 그대로 둡니다. step마다 동기화하지 않습니다
+        eval_now = run["step"] % args.eval_every == 0 or run["step"] == run["total_steps"]
+        if eval_now and device.type == "cuda":
+            torch.cuda.synchronize()   # 쌓여 있던 GPU 작업까지 train 시간에 넣습니다
         train_seconds += time.time() - tick
-        if run["step"] % args.eval_every == 0 or run["step"] == run["total_steps"]:
+        if eval_now:
             run_eval(args, run, model, optimizer, segments, device, autocast,
                      train_losses, train_seconds, started)
             train_losses, train_seconds = [], 0.0
@@ -373,7 +379,8 @@ def main(argv=None, cfg=None, device=None):
     remaining = (run["total_steps"] - run["step"]) * batch * ctx
     print(f"device {device} | {args.precision} | train {len(train_ids):,} tokens | "
           f"{steps_per_epoch:,} steps/epoch | micro-batch {args.micro_batch} x accum {args.accum} | "
-          f"fast-attention {args.fast_attention} | compile {args.compile}")
+          f"fast-attention {args.fast_attention} | compile {args.compile} ({args.compile_mode}) | "
+          f"fused-adamw {args.fused_adamw}")
     print(f"계획: step {run['step']:,} -> {run['total_steps']:,} (warmup {run['warmup']:,}), "
           f"{remaining:,} tokens, "
           f"ETA 약 {remaining / TOKENS_PER_SEC[args.precision] / 3600:.2f} h (eval 제외)", flush=True)
