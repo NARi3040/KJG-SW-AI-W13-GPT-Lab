@@ -19,15 +19,17 @@ sys.path.insert(0, str(ROOT / "src"))
 
 def main():
     from bpe import BPETokenizer
-    from configs import BASIC_CONFIG, LIGHT_CONFIG, SMOKE_CONFIG
+    from configs import BASIC_CONFIG, LIGHT_CONFIG, PLUS_CONFIG, SMOKE_CONFIG
     from model import GPTModel
     from train import generate, load_checkpoint, text_to_token_ids, token_ids_to_text
     from utils import get_device
 
-    configs = {"smoke": SMOKE_CONFIG, "light": LIGHT_CONFIG, "basic": BASIC_CONFIG}
+    configs = {"smoke": SMOKE_CONFIG, "light": LIGHT_CONFIG,
+               "basic": BASIC_CONFIG, "plus": PLUS_CONFIG}
     default_vocab = {"smoke": "data/nsmc_bpe_vocab_smoke.json",
                      "light": "data/nsmc_bpe_vocab_light.json",
-                     "basic": "data/nsmc_bpe_vocab_basic.json"}
+                     "basic": "data/nsmc_bpe_vocab_basic.json",
+                     "plus": "data/nsmc_bpe_vocab_basic.json"}
 
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", choices=configs, default="basic")

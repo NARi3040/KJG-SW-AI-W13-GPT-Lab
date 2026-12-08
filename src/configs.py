@@ -38,6 +38,17 @@ BASIC_CONFIG = {
     "qkv_bias": False,
 }
 
+# 실험용 확장 설정 (과제 baseline 아님). vocab 3000은 tools/train_vocab.py로 학습합니다.
+PLUS_CONFIG = {
+    "vocab_size": 3000,
+    "context_length": 128,
+    "emb_dim": 384,
+    "n_heads": 8,
+    "n_layers": 6,
+    "drop_rate": 0.1,
+    "qkv_bias": False,
+}
+
 SMOKE_TRAIN = {"batch_size": 4, "learning_rate": 1e-3, "weight_decay": 0.1,
                "num_epochs": 1, "eval_freq": 20, "eval_iter": 3, "grad_clip": 1.0}
 

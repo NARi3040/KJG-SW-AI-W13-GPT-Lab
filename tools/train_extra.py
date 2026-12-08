@@ -74,16 +74,18 @@ def read_text(path, limit=None):
 
 def main():
     from bpe import BPETokenizer
-    from configs import BASIC_CONFIG, LIGHT_CONFIG, SMOKE_CONFIG, assert_vocab_match
+    from configs import BASIC_CONFIG, LIGHT_CONFIG, PLUS_CONFIG, SMOKE_CONFIG, assert_vocab_match
     from model import GPTModel
     from train import (calc_loss_batch, calc_loss_loader, generate, save_checkpoint,
                        text_to_token_ids, token_ids_to_text, train_model_simple)
     from utils import get_device, set_seed
 
-    configs = {"smoke": SMOKE_CONFIG, "light": LIGHT_CONFIG, "basic": BASIC_CONFIG}
+    configs = {"smoke": SMOKE_CONFIG, "light": LIGHT_CONFIG,
+               "basic": BASIC_CONFIG, "plus": PLUS_CONFIG}
     default_vocab = {"smoke": "data/nsmc_bpe_vocab_smoke.json",
                      "light": "data/nsmc_bpe_vocab_light.json",
-                     "basic": "data/nsmc_bpe_vocab_basic.json"}
+                     "basic": "data/nsmc_bpe_vocab_basic.json",
+                     "plus": "data/nsmc_bpe_vocab_basic.json"}
 
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", choices=configs, default="light")

@@ -65,7 +65,7 @@ python tools/train_vocab.py --vocab-size 3000 --chars 1500000   # 위키 포함 
 python tools/train_extra.py --config basic --chars 4000000 --epochs 3
 ```
 
-`train_extra.py`는 `--config`에 맞는 vocabulary(기본 Light 1000)를 쓰고, encode한 token ID를 `data/extra_ids_*.npz`에 캐시합니다. `--config smoke|light|basic`, `--batch-size`, `--lr`, `--eval-every`로 조정합니다.
+`train_extra.py`는 `--config`에 맞는 vocabulary(기본 Light 1000)를 쓰고, encode한 token ID를 `data/extra_ids_*.npz`에 캐시합니다. `--config smoke|light|basic|plus`(plus는 실험용 13M 모델), `--batch-size`, `--lr`, `--eval-every`로 조정합니다.
 
 ### 학습한 모델로 생성 (선택)
 
