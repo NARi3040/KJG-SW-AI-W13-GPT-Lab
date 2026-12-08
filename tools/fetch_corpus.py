@@ -104,7 +104,7 @@ def report_residue(seed, samples=20):
     return counts
 
 
-def process_articles(pool, files, out, rng, val_lines, skip_rows=frozenset(), drop_matches=False, ids=None):
+def process_articles(pool, files, out, rng, val_lines, skip_rows=frozenset(), ids=None):
     """문서를 정리해 train에 흘려 쓰고, dev 후보만 모아 두었다가 나눕니다."""
     stats = Counter(rows=0, skipped_short=0, excluded_val=0, line_hash_articles=0,
                     train_articles=0, train_chars=0, dev_articles=0, dev_chars=0, max_article_chars=0)
@@ -134,8 +134,7 @@ def process_articles(pool, files, out, rng, val_lines, skip_rows=frozenset(), dr
             if hits:
                 stats["line_hash_articles"] += 1
                 matched.update(hits)
-                if drop_matches:
-                    continue
+                continue
             stats["max_article_chars"] = max(stats["max_article_chars"], len(article))
             row_id = batch["id"][position] if ids is not None else None
             if rng.random() < DEV_RATIO:
@@ -157,7 +156,7 @@ def process_articles(pool, files, out, rng, val_lines, skip_rows=frozenset(), dr
     stats["dev_articles"] = len(dev)
     if not stats["train_articles"] or not dev:
         raise SystemExit(f"{files[0]}: train 또는 dev 문서가 하나도 없습니다: {dict(stats)}")
-    result = dict(stats, line_hash_dropped=drop_matches, top_matching_lines=matched.most_common(20))
+    result = dict(stats, line_hash_dropped=True, top_matching_lines=matched.most_common(20))
     return dev, result
 
 
@@ -177,6 +176,13 @@ def read_nsmc(path, val_text):
         else:
             reviews.append(text)
     return reviews, stats
+
+
+def split_nsmc(reviews, rng):
+    """고유한 리뷰 문장 중에서 dev를 뽑고, 그 문장의 중복은 모두 train에서 뺍니다."""
+    unique = list(dict.fromkeys(reviews))
+    dev = set(rng.sample(unique, int(len(unique) * NSMC_DEV_RATIO)))
+    return [r for r in reviews if r not in dev], [r for r in unique if r in dev]
 
 
 def build(seed):
@@ -220,7 +226,7 @@ def build(seed):
     sources = {}
     with Pool() as pool:
         for source, files, options in (("wiki", WIKI_FILES, {"skip_rows": wanted}),
-                                       ("namu", NAMU_FILES, {"drop_matches": True})):
+                                       ("namu", NAMU_FILES, {})):
             ids_file = tmp("train_wiki_ids.txt") if source == "wiki" else nullcontext()
             with tmp(f"train_{source}.txt") as out, ids_file as ids:
                 dev, sources[source] = process_articles(
@@ -229,9 +235,7 @@ def build(seed):
             with tmp(f"dev_{source}.txt") as out:
                 out.writelines(article + "\n" for article in dev)
 
-    dev_index = set(random.Random(f"{seed}-nsmc").sample(range(len(reviews)), int(len(reviews) * NSMC_DEV_RATIO)))
-    for part, keep_dev in (("train", False), ("dev", True)):
-        chosen = [r for i, r in enumerate(reviews) if (i in dev_index) == keep_dev]
+    for part, chosen in zip(("train", "dev"), split_nsmc(reviews, random.Random(f"{seed}-nsmc"))):
         with tmp(f"{part}_nsmc.txt") as out:
             out.writelines(r + "\n" for r in chosen)
         nsmc_stats[f"{part}_articles"] = len(chosen)
@@ -257,7 +261,7 @@ def build(seed):
 
 
 def check_overlap():
-    """val 문서/문장이 train에 있으면 1을 돌려줍니다 (위키의 줄 겹침은 참고용)."""
+    """val 문서/문장이 train에 있으면 1을 돌려줍니다."""
     manifest = json.loads(read_required(OUT / "manifest.json"))
     val_ids = set(manifest["wiki_val_row_ids"])
     train_ids = set(read_required(OUT / "train_wiki_ids.txt").split())
@@ -267,7 +271,7 @@ def check_overlap():
 
     val_lines = val_line_set(read_required(DATA / "nsmc_lm_val.txt"), read_required(DATA / "wiki_lm_val.txt"))
     found = {}
-    for source in ("namu", "nsmc", "wiki"):
+    for source in ("wiki", "namu", "nsmc"):
         path = OUT / f"train_{source}.txt"
         if not path.is_file() or path.stat().st_size == 0:
             raise SystemExit(f"입력 파일이 없거나 비어 있습니다: {path}")
@@ -277,8 +281,8 @@ def check_overlap():
     for source, counter in found.items():
         for line, count in counter.most_common(5):
             print(f"  {source} x{count}: {line[:80]}")
-    print(f"overlap namu={counts['namu']} nsmc={counts['nsmc']} wiki_info={counts['wiki']}")
-    return 1 if counts["namu"] or counts["nsmc"] else 0
+    print("overlap " + " ".join(f"{source}={count}" for source, count in counts.items()))
+    return 1 if any(counts.values()) else 0
 
 
 def main():
