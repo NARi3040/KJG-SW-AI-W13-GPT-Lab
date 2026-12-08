@@ -195,7 +195,36 @@ def test_continue_from_finished_run_adds_epochs(tmp_path, monkeypatch):
     state = torch.load(tmp_path / "ep3_last.pth", weights_only=False)
     assert (state["step"], state["epoch"], state["start"], state["peak"]) == (9, 2, 3, 3e-4)
 
-    # 이어 붙인 학습도 --resume할 수 있고, 예전 state(start·peak 없음)는 기본값으로 읽습니다
+    # 이어 붙인 학습이 step 7에서 끊기면 --resume(--continue-from 없이)으로 같은 결과를 냅니다
+    real_batch, calls = tp.get_batch, []
+
+    def killed_in_step_7(ids, windows, ctx):
+        if len(ids) == 97:
+            calls.append(1)
+            if len(calls) > 6:
+                raise KeyboardInterrupt
+        return real_batch(ids, windows, ctx)
+
+    monkeypatch.setattr(tp, "get_batch", killed_in_step_7)
+    with pytest.raises(KeyboardInterrupt):
+        run("cut", "--continue-from", str(src), "--max-epochs", "3", "--warmup-steps", "1", "--peak-lr", "3e-4")
+    monkeypatch.setattr(tp, "get_batch", real_batch)
+    with pytest.raises(SystemExit):   # 기록이 있는 --log에는 다시 이어 붙이지 않습니다
+        run("cut", "--continue-from", str(src), "--max-epochs", "3", "--state", str(tmp_path / "s2"),
+            "--ckpt", str(tmp_path / "c2"))
+    run("cut", "--resume")
+    cut = (tmp_path / "cut.log").read_text(encoding="utf-8").splitlines()
+    assert [l.split(",")[:-2] for l in cut[1:-1]] == [r[:-2] for r in rows]
+    assert cut[-1] == lines[-1]
+
+    # 덜 끝난 state, checkpoint 파일은 이어 붙이지 않습니다
+    half = torch.load(src, weights_only=False)
+    torch.save({**half, "step": 2}, tmp_path / "half_last.pth")
+    for bad in ("half_last.pth", "ep1_ckpt.pth"):
+        with pytest.raises(SystemExit):
+            run(f"no_{bad}", "--continue-from", str(tmp_path / bad), "--max-epochs", "3")
+
+    # 예전 state(start·peak 없음)는 기본값으로 읽습니다
     old = {k: v for k, v in torch.load(src, weights_only=False).items() if k not in ("start", "peak")}
     torch.save(old, tmp_path / "old_last.pth")
     m, opt = tp.build_model(CFG, torch.device("cpu"), tp.parse_args(["--precision", "fp32"]))

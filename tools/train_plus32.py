@@ -8,6 +8,8 @@
     python tools/train_plus32.py --continue-from data/plus32_last.pth --max-epochs 2 --peak-lr 3e-4 \
         --ckpt data/plus32ep2_ckpt.pth --state data/plus32ep2_last.pth --log data/plus32ep2_train.log
         # 끝난 학습에서 이어 epoch 2를 돌립니다. lr은 이어 붙인 구간에서 다시 warmup -> cosine입니다.
+    python tools/train_plus32.py --resume --ckpt data/plus32ep2_ckpt.pth --state data/plus32ep2_last.pth \
+        --log data/plus32ep2_train.log   # 이어 붙인 학습이 끊겼을 때. --continue-from 없이 ep2 경로 셋을 줍니다.
 
 입력(--data-dir, uint16 token ID): train.bin, dev_{wiki,namu,nsmc}.bin, val_{nsmc,wiki}.bin
 best checkpoint는 dev loss로만 고르고, val loss는 기록만 합니다.
@@ -141,8 +143,10 @@ def check_outputs(args):
     if args.continue_from is not None:
         if not args.continue_from.is_file():
             raise SystemExit(f"--continue-from할 state가 없습니다: {args.continue_from}")
-        if args.continue_from.resolve() in (args.state.resolve(), args.ckpt.resolve()):
-            raise SystemExit("--continue-from 원본과 --state/--ckpt는 다른 파일이어야 합니다.")
+        if args.continue_from.resolve() in (args.state.resolve(), args.ckpt.resolve(), args.log.resolve()):
+            raise SystemExit("--continue-from 원본과 --state/--ckpt/--log는 다른 파일이어야 합니다.")
+        if args.log.is_file() and len(args.log.read_bytes().splitlines()) > 1:
+            raise SystemExit(f"{args.log}에 이미 학습 기록이 있습니다. 이어 붙인 학습은 새 --log에 씁니다.")
     if not args.resume and (args.state.exists() or args.ckpt.exists()):
         raise SystemExit(f"{args.state} 또는 {args.ckpt}가 이미 있습니다. 덮어쓰지 않습니다.\n"
                          "  이어서 학습하려면 --resume, 새로 시작하려면 파일을 옮기거나 지우세요.")
@@ -196,6 +200,8 @@ def save_state(path, run, weights, device):
 def load_state(path, data_key, model, optimizer, device):
     """model, optimizer, RNG를 복원하고 진행 상태 dict를 돌려줍니다."""
     state = torch.load(path, map_location="cpu", weights_only=False)
+    if "data_key" not in state:
+        raise SystemExit(f"{path}는 state 파일(*_last.pth)이 아닙니다. checkpoint(*_ckpt.pth)는 이어 학습할 수 없습니다.")
     if tuple(state["data_key"]) != data_key:
         raise SystemExit(f"state의 (window 수, step당 window, seed) {tuple(state['data_key'])}가 "
                          f"지금 {data_key}와 다릅니다.")
@@ -324,6 +330,9 @@ def main(argv=None, cfg=None, device=None):
         run = load_state(args.state, data_key, model, optimizer, device)
     elif args.continue_from is not None:
         done = load_state(args.continue_from, data_key, model, optimizer, device)
+        if done["step"] < done["total_steps"] and done["patience"] < PATIENCE:
+            raise SystemExit(f"{args.continue_from}의 학습이 아직 끝나지 않았습니다 "
+                             f"(step {done['step']}/{done['total_steps']}). 끝난 뒤에 이어 붙이세요.")
         run = plan_schedule(args, steps_per_epoch, {k: done[k] for k in ("step", "epoch", "position", "data_key")})
     else:
         run = new_run(args, steps_per_epoch, data_key)
