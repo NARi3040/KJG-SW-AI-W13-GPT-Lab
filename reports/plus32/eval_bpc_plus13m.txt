@@ -1,0 +1,4 @@
+config=plus | params=12,993,792 | ctx=128 | vocab=3000 | stride=64 | batch_size=32 | device=cuda
+  nsmc : tokens=75,886 | chars=118,029 | mean_loss=4.797371 | BPC=4.449905
+  wiki : tokens=753,209 | chars=1,116,298 | mean_loss=4.073221 | BPC=3.965043
+  total: tokens=829,095 | chars=1,234,327 | mean_loss=4.139502 | BPC=4.011407

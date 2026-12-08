@@ -1,0 +1,22 @@
+dir /tmp/plus32_rt_oo3ucue5
+device cuda | bf16 | train 2,500,000 tokens | 76 steps/epoch
+계획: step 0 -> 60 (warmup 6), 1,966,080 tokens, ETA 약 0.01 h (eval 제외)
+step=0 tokens=0 lr=0 train_loss= dev_wiki=8.8647 dev_namu=8.8603 dev_nsmc=8.8641 dev_mean=8.8630 val_nsmc=8.8680 val_wiki=8.8671 tok_per_s= elapsed_s=2 *best
+step=20 tokens=655360 lr=0.000515285 train_loss=8.7837 dev_wiki=8.7342 dev_namu=8.7319 dev_nsmc=8.7308 dev_mean=8.7323 val_nsmc=8.7338 val_wiki=8.7332 tok_per_s=69814 elapsed_s=14 *best
+step=40 tokens=1310720 lr=0.000223058 train_loss=8.7211 dev_wiki=8.7108 dev_namu=8.7120 dev_nsmc=8.7129 dev_mean=8.7119 val_nsmc=8.7114 val_wiki=8.7114 tok_per_s=71347 elapsed_s=25 *best
+killed, returncode -9
+--- resume ---
+device cuda | bf16 | train 2,500,000 tokens | 76 steps/epoch
+계획: step 40 -> 60 (warmup 6), 655,360 tokens, ETA 약 0.00 h (eval 제외)
+step=60 tokens=1966080 lr=6e-05 train_loss=8.7095 dev_wiki=8.7047 dev_namu=8.7049 dev_nsmc=8.7055 dev_mean=8.7050 val_nsmc=8.7049 val_wiki=8.7048 tok_per_s=63235 elapsed_s=12 *best
+# stop reason=max_steps step=60 best_dev=8.7050
+resume returncode 0
+--- log ---
+step,tokens,lr,train_loss,dev_wiki,dev_namu,dev_nsmc,dev_mean,val_nsmc,val_wiki,tok_per_s,elapsed_s
+0,0,0,,8.8647,8.8603,8.8641,8.8630,8.8680,8.8671,,2
+20,655360,0.000515285,8.7837,8.7342,8.7319,8.7308,8.7323,8.7338,8.7332,69814,14
+40,1310720,0.000223058,8.7211,8.7108,8.7120,8.7129,8.7119,8.7114,8.7114,71347,25
+60,1966080,6e-05,8.7095,8.7047,8.7049,8.7055,8.7050,8.7049,8.7048,63235,12
+# stop reason=max_steps step=60 best_dev=8.7050
+
+load_checkpoint ok, params 31482880

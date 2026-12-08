@@ -1,0 +1,42 @@
+{
+  "_note": "세션 중 직접 측정했지만 파일로 남지 않은 값들입니다. 날짜는 2026-12-08, 장비는 RTX 5070 12GB(다른 프로세스가 약 3GB 사용 중)입니다.",
+  "params": {
+    "plus_13m": 12993792,
+    "plus32": 31482880,
+    "plus32_config": "vocab 6000, ctx 256, emb 512, 8 layers, 8 heads"
+  },
+  "precision_bench": {
+    "_setup": "plus32 모델, batch 32 x ctx 256, train step 속도. 같은 측정을 두 번 했습니다.",
+    "runs": [
+      {"precision": "fp32", "tok_per_s": 49103, "ms_per_step": 166.8, "peak_gb": 6.6},
+      {"precision": "tf32", "tok_per_s": 57027, "ms_per_step": 143.7, "peak_gb": 6.6},
+      {"precision": "bf16", "tok_per_s": 70837, "ms_per_step": 115.6, "peak_gb": 5.6},
+      {"precision": "fp32", "tok_per_s": 48484, "ms_per_step": 169.0, "peak_gb": 6.6},
+      {"precision": "tf32", "tok_per_s": 56275, "ms_per_step": 145.6, "peak_gb": 6.6},
+      {"precision": "bf16", "tok_per_s": 68408, "ms_per_step": 119.8, "peak_gb": 5.6}
+    ],
+    "batch64": "OOM (GPU 공유로 여유 메모리 부족) -> micro-batch 32 x grad accum 4 사용"
+  },
+  "fast_bpe_bench": {
+    "_setup": "basic vocab(3000), train 텍스트 2,000줄 + edge 문자열 7개, 126,111 chars",
+    "mismatches": 0,
+    "course_chars_per_s": 2898,
+    "fast_chars_per_s": 508330,
+    "speedup": 175.4,
+    "other_runs_speedup_range": "124x ~ 197x"
+  },
+  "vocab_probe": {
+    "_setup": "vocab 6000, 표본 500k chars (wiki 439,597 + nsmc 50,213)",
+    "seconds": 828.4
+  },
+  "fetch_corpus": {
+    "wall": "2:46.27",
+    "max_rss_gb": 3.0
+  },
+  "ac7_resume_test": {
+    "_setup": "train_plus32.py를 step 40에서 강제 종료한 뒤 --resume으로 step 60까지 이어서 학습",
+    "step0_dev_loss": 8.863,
+    "best_dev_loss": 8.705,
+    "result": "PASS (lr 6e-05, stop reason=max_steps, load_checkpoint ok)"
+  }
+}
