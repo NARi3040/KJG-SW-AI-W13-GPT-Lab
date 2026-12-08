@@ -25,7 +25,10 @@
 
 ## 파일
 
+- `chart_bpc.png`: 그래프
+- `chart_corpus.png`: 그래프
+- `chart_precision.png`: 그래프
+- `eval_bpc_plus13m.txt`: tools/eval_bpc.py 출력 원문
 - `measurements.json`: 세션 중 측정값 (정밀도별 속도, fast BPE 속도, vocab probe 시간 등)
-- `eval_bpc_*.txt`: `tools/eval_bpc.py` 출력 원문
-- `raw/`: 코퍼스 manifest, vocab 표본 구성, vocab 학습 로그, 학습 CSV 로그, resume 테스트 로그 사본
-- `chart_*.png`: 위 데이터로 그린 그래프
+- `raw/ac7_resume_test.log`: 중단 후 --resume 테스트 로그
+- `raw/corpus_manifest.json`: 코퍼스 출처별 행·문서·글자 수, val 제외 내역

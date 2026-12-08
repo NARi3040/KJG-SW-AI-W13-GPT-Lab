@@ -6,6 +6,7 @@
 """
 import csv
 import json
+import math
 import re
 import shutil
 import sys
@@ -22,12 +23,31 @@ COPIES = {
     ROOT / "data/plus32_train.log": "train_log.csv",
     ROOT / ".omc/logs/ac7_resume.log": "ac7_resume_test.log",
 }
-EVALS = {"plus 13M": OUT / "eval_bpc_plus13m.txt", "plus32": OUT / "eval_bpc_plus32.txt"}
+# 이름 -> (config, 출력 파일, 만드는 명령)
+EVALS = {
+    "plus 13M": ("plus", OUT / "eval_bpc_plus13m.txt",
+                 "--config plus --ckpt data/plus_ckpt.pth --vocab data/nsmc_bpe_vocab_basic.json"),
+    "plus32": ("plus32", OUT / "eval_bpc_plus32.txt",
+               "--config plus32 --ckpt data/plus32_ckpt.pth --vocab data/bpe_vocab_plus32.json"),
+}
 BPC_RE = re.compile(r"^\s*(nsmc|wiki|total)\s*:.*BPC=([0-9.]+)", re.M)
+LOG_COLUMNS = ("step", "tokens", "lr", "train_loss", "dev_mean", "val_nsmc", "val_wiki",
+               "tok_per_s", "elapsed_s")
+OPTIONAL_COLUMNS = {"lr", "train_loss", "tok_per_s"}  # step 0 eval 줄은 비어 있습니다
+DESCRIPTIONS = {
+    "measurements.json": "세션 중 측정값 (정밀도별 속도, fast BPE 속도, vocab probe 시간 등)",
+    "corpus_manifest.json": "코퍼스 출처별 행·문서·글자 수, val 제외 내역",
+    "vocab_sample.json": "vocab 학습 표본 구성",
+    "vocab_train.log": "vocab 6000 학습 로그",
+    "train_log.csv": "train_plus32.py eval 기록 (loss, lr, 속도, 경과 시간)",
+    "ac7_resume_test.log": "중단 후 --resume 테스트 로그",
+}
 
 
-def parse_eval(text):
+def parse_eval(text, config=None):
     """eval_bpc.py 출력에서 {'nsmc': bpc, 'wiki': bpc, 'total': bpc}를 꺼냅니다."""
+    if config is not None and not text.startswith(f"config={config} "):
+        raise ValueError(f"config={config} 출력이 아닙니다: {text.splitlines()[:1]}")
     found = {name: float(v) for name, v in BPC_RE.findall(text)}
     if set(found) != {"nsmc", "wiki", "total"}:
         raise ValueError(f"eval_bpc 출력 형식이 아닙니다: {sorted(found)}")
@@ -35,13 +55,59 @@ def parse_eval(text):
 
 
 def read_train_log(path):
-    """train_plus32.py CSV 로그를 읽습니다. '#' 줄(stop reason)은 따로 돌려줍니다."""
+    """train_plus32.py CSV 로그를 읽습니다. '#' 줄(stop reason)은 따로 돌려줍니다.
+
+    resume 때문에 같은 step이 다시 나오면 앞의 기록을 버리고, step 0이 다시 나오면
+    (새 학습이 같은 로그에 이어 붙은 경우) 마지막 학습만 남깁니다.
+    """
     lines = path.read_text(encoding="utf-8").splitlines()
-    notes = [ln for ln in lines if ln.startswith("#")]
-    rows = list(csv.DictReader(ln for ln in lines if ln and not ln.startswith("#")))
-    if not rows or "step" not in rows[0]:
+    header, rows, notes = None, [], []
+    for lineno, line in enumerate(lines, 1):
+        if not line:
+            continue
+        if line.startswith("#"):
+            notes.append(line)
+            continue
+        values = next(csv.reader([line]))
+        if header is None:
+            header = values
+            missing = [c for c in LOG_COLUMNS if c not in header]
+            if missing:
+                raise ValueError(f"{path}:{lineno}: 학습 로그 헤더에 {missing} 열이 없습니다")
+            continue
+        if len(values) != len(header):
+            if lineno == len(lines):  # 기록 중이거나 중단돼 잘린 마지막 줄
+                print(f"SKIP    {path.name}:{lineno} 잘린 마지막 줄")
+                continue
+            raise ValueError(f"{path}:{lineno}: 열 수 {len(values)} != {len(header)}")
+        row = dict(zip(header, values))
+        for col in LOG_COLUMNS:
+            if row[col] == "" and col in OPTIONAL_COLUMNS:
+                continue
+            try:
+                ok = math.isfinite(float(row[col]))
+            except ValueError:
+                ok = False
+            if not ok:
+                raise ValueError(f"{path}:{lineno}: {col}={row[col]!r}는 유한한 숫자가 아닙니다")
+        step = int(float(row["step"]))
+        if step == 0:
+            rows, notes = [], []
+        rows = [r for r in rows if int(r["step"]) < step]
+        rows.append(row)
+    if header is None:
         raise ValueError(f"{path}: 학습 로그 헤더가 없습니다")
     return rows, notes
+
+
+def train_hours(rows):
+    """elapsed_s는 프로세스마다 0부터 다시 셉니다. resume 구간을 더한 eval 기록 기준 시간."""
+    total = prev = 0.0
+    for elapsed in _col(rows, "elapsed_s"):
+        if elapsed < prev:
+            total += prev
+        prev = elapsed
+    return (total + prev) / 3600
 
 
 def _col(rows, key):
@@ -148,18 +214,20 @@ def write_summary(manifest, rows, notes, results, meas):
         last, best = rows[-1], min(rows, key=lambda r: float(r["dev_mean"]))
         lines += ["## 학습 진행", "",
                   f"- 기록된 eval 수: {len(rows)} / 마지막 step {last['step']} "
-                  f"({float(last['tokens']) / 1e6:,.0f}M tokens, {float(last['elapsed_s']) / 3600:.2f} h)",
+                  f"({float(last['tokens']) / 1e6:,.0f}M tokens)",
+                  f"- 학습 시간: {train_hours(rows):.2f} h (eval 기록 기준, resume 구간 합산)",
                   f"- step 0 dev loss: {rows[0]['dev_mean']} -> best dev loss {best['dev_mean']} (step {best['step']})",
-                  *[f"- {n.lstrip('# ')}" for n in notes], ""]
+                  *[f"- {n.removeprefix('#').strip()}" for n in notes], ""]
     if results:
         lines += ["## 고정 val BPC", "", "| 모델 | NSMC | 위키 | 전체 |", "|---|---|---|---|"]
         lines += [f"| {n} | {b['nsmc']:.4f} | {b['wiki']:.4f} | {b['total']:.4f} |" for n, b in results.items()]
         lines.append("")
-    lines += ["## 파일", "",
-              "- `measurements.json`: 세션 중 측정값 (정밀도별 속도, fast BPE 속도, vocab probe 시간 등)",
-              "- `eval_bpc_*.txt`: `tools/eval_bpc.py` 출력 원문",
-              "- `raw/`: 코퍼스 manifest, vocab 표본 구성, vocab 학습 로그, 학습 CSV 로그, resume 테스트 로그 사본",
-              "- `chart_*.png`: 위 데이터로 그린 그래프", ""]
+    lines += ["## 파일", ""]
+    for path in sorted(p for p in OUT.rglob("*") if p.is_file() and p.name != "SUMMARY.md"):
+        desc = DESCRIPTIONS.get(path.name) or ("tools/eval_bpc.py 출력 원문" if path.name.startswith("eval_")
+                                               else "그래프" if path.suffix == ".png" else "")
+        lines.append(f"- `{path.relative_to(OUT)}`: {desc}")
+    lines.append("")
     (OUT / "SUMMARY.md").write_text("\n".join(lines), encoding="utf-8")
 
 
@@ -176,8 +244,25 @@ def main():
     meas = json.loads((OUT / "measurements.json").read_text(encoding="utf-8"))
     manifest_path = raw / "corpus_manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.is_file() else None
-    rows, notes = read_train_log(raw / "train_log.csv") if (raw / "train_log.csv").is_file() else ([], [])
-    results = {n: parse_eval(p.read_text(encoding="utf-8")) for n, p in EVALS.items() if p.is_file()}
+    bad = []
+    rows, notes = [], []
+    if (raw / "train_log.csv").is_file():
+        try:
+            rows, notes = read_train_log(raw / "train_log.csv")
+        except ValueError as exc:
+            print(f"SKIP    {exc}")
+            bad.append("train_log.csv")
+    results = {}
+    for name, (config, path, args) in EVALS.items():
+        rel = path.relative_to(ROOT)
+        if not path.is_file():
+            print(f"MISSING {rel} (python tools/eval_bpc.py {args} > {rel})")
+            continue
+        try:
+            results[name] = parse_eval(path.read_text(encoding="utf-8"), config)
+        except ValueError as exc:
+            print(f"SKIP    {rel}: {exc}")
+            bad.append(rel)
 
     plt = _plt()
     chart_precision(meas, plt)
@@ -193,6 +278,10 @@ def main():
         print(f"CHART   chart_bpc.png ({', '.join(results)})")
     write_summary(manifest, rows, notes, results, meas)
     print(f"SUMMARY {(OUT / 'SUMMARY.md').relative_to(ROOT)}")
+    if bad:
+        print(f"FAIL    읽지 못한 입력 {len(bad)}개: {', '.join(map(str, bad))}")
+        return 1
+    return 0
 
 
 if __name__ == "__main__":
