@@ -47,6 +47,7 @@ DESCRIPTIONS = {
     "gpu_usage.csv": "학습 중 1분마다 nvidia-smi 기록 (사용률, 메모리, 온도, 전력)",
     "bench_gate_plus32.txt": "빠른 encoder와 교재 encoder 출력 비교 (불일치 0건이어야 함)",
     "encode_plus32.txt": "bin 파일별 token 수와 encode 시간",
+    "chat_samples.txt": "tools/chat.py 생성 예시 (greedy, sampling)",
 }
 
 

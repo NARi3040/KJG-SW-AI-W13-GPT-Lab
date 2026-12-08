@@ -114,7 +114,7 @@ python tools/chat.py --config plus32 --ckpt data/plus32_ckpt.pth
 | 모델 | params | train tokens | BPC nsmc | BPC wiki | BPC total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | plus (13M) | 12,993,792 | 6,417,413 | 4.450 | 3.965 | 4.011 |
-| plus32 | (학습 후 기록) | (학습 후 기록) | (학습 후 기록) | (학습 후 기록) | (학습 후 기록) |
+| plus32 (1 epoch) | 31,482,880 | 1,728,249,856 | 3.851 | 2.788 | 2.890 |
 
 ### 학습한 모델로 생성 (선택)
 

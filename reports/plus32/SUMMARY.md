@@ -19,15 +19,17 @@
 
 ## 학습 진행
 
-- 기록된 eval 수: 13 / 마지막 step 12000 (393M tokens)
-- 학습 시간: 1.53 h (eval 기록 기준, resume 구간 합산)
-- step 0 dev loss: 8.8688 -> best dev loss 3.9680 (step 12000)
+- 기록된 eval 수: 54 / 마지막 step 52742 (1,728M tokens)
+- 학습 시간: 6.93 h (eval 기록 기준, resume 구간 합산)
+- step 0 dev loss: 8.8688 -> best dev loss 3.6075 (step 52000)
+- stop reason=epoch_cap step=52742 best_dev=3.6075
 
 ## 고정 val BPC
 
 | 모델 | NSMC | 위키 | 전체 |
 |---|---|---|---|
 | plus 13M | 4.4499 | 3.9650 | 4.0114 |
+| plus32 | 3.8509 | 2.7879 | 2.8896 |
 
 ## 파일
 
@@ -37,8 +39,10 @@
 - `chart_lr_speed.png`: 그래프
 - `chart_precision.png`: 그래프
 - `chart_train_loss.png`: 그래프
+- `chat_samples.txt`: tools/chat.py 생성 예시 (greedy, sampling)
 - `encode_plus32.txt`: bin 파일별 token 수와 encode 시간
 - `eval_bpc_plus13m.txt`: tools/eval_bpc.py 출력 원문
+- `eval_bpc_plus32.txt`: tools/eval_bpc.py 출력 원문
 - `measurements.json`: 세션 중 측정값 (정밀도별 속도, fast BPE 속도, vocab probe 시간 등)
 - `raw/ac7_resume_test.log`: 중단 후 --resume 테스트 로그
 - `raw/corpus_manifest.json`: 코퍼스 출처별 행·문서·글자 수, val 제외 내역

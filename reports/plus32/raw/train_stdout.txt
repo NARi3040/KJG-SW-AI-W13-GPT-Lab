@@ -13,3 +13,46 @@ step=9000 tokens=294912000 lr=0.000575038 train_loss=4.1756 dev_wiki=3.6178 dev_
 step=10000 tokens=327680000 lr=0.000567552 train_loss=4.1452 dev_wiki=3.5898 dev_namu=4.1698 dev_nsmc=5.1285 dev_mean=4.0183 val_nsmc=5.1103 val_wiki=3.8314 tok_per_s=71461 elapsed_s=4571 *best
 step=11000 tokens=360448000 lr=0.000559157 train_loss=4.1186 dev_wiki=3.5564 dev_namu=4.1456 dev_nsmc=5.1084 dev_mean=3.9910 val_nsmc=5.0981 val_wiki=3.7974 tok_per_s=72084 elapsed_s=5034 *best
 step=12000 tokens=393216000 lr=0.000549883 train_loss=4.0924 dev_wiki=3.5412 dev_namu=4.1213 dev_nsmc=5.0500 dev_mean=3.9680 val_nsmc=5.0377 val_wiki=3.7805 tok_per_s=72411 elapsed_s=5495 *best
+step=13000 tokens=425984000 lr=0.000539767 train_loss=4.0716 dev_wiki=3.5197 dev_namu=4.0994 dev_nsmc=5.0365 dev_mean=3.9467 val_nsmc=5.0252 val_wiki=3.7585 tok_per_s=72469 elapsed_s=5955 *best
+step=14000 tokens=458752000 lr=0.000528847 train_loss=4.0574 dev_wiki=3.4976 dev_namu=4.0873 dev_nsmc=5.0146 dev_mean=3.9305 val_nsmc=5.0035 val_wiki=3.7342 tok_per_s=72641 elapsed_s=6415 *best
+step=15000 tokens=491520000 lr=0.000517165 train_loss=4.0353 dev_wiki=3.4781 dev_namu=4.0666 dev_nsmc=5.0022 dev_mean=3.9107 val_nsmc=4.9956 val_wiki=3.7169 tok_per_s=72616 elapsed_s=6874 *best
+step=16000 tokens=524288000 lr=0.000504766 train_loss=4.0197 dev_wiki=3.4645 dev_namu=4.0550 dev_nsmc=4.9895 dev_mean=3.8983 val_nsmc=4.9757 val_wiki=3.7001 tok_per_s=72160 elapsed_s=7337 *best
+step=17000 tokens=557056000 lr=0.000491697 train_loss=4.0086 dev_wiki=3.4482 dev_namu=4.0401 dev_nsmc=4.9724 dev_mean=3.8828 val_nsmc=4.9554 val_wiki=3.6850 tok_per_s=72256 elapsed_s=7799 *best
+step=18000 tokens=589824000 lr=0.000478009 train_loss=3.9921 dev_wiki=3.4331 dev_namu=4.0269 dev_nsmc=4.9602 dev_mean=3.8689 val_nsmc=4.9556 val_wiki=3.6624 tok_per_s=71711 elapsed_s=8264 *best
+step=19000 tokens=622592000 lr=0.000463753 train_loss=3.9778 dev_wiki=3.4225 dev_namu=4.0147 dev_nsmc=4.9539 dev_mean=3.8577 val_nsmc=4.9428 val_wiki=3.6570 tok_per_s=71297 elapsed_s=8732 *best
+step=20000 tokens=655360000 lr=0.000448985 train_loss=3.9705 dev_wiki=3.4120 dev_namu=4.0050 dev_nsmc=4.9436 dev_mean=3.8476 val_nsmc=4.9365 val_wiki=3.6451 tok_per_s=70507 elapsed_s=9205 *best
+step=21000 tokens=688128000 lr=0.000433761 train_loss=3.9581 dev_wiki=3.3967 dev_namu=3.9942 dev_nsmc=4.9407 dev_mean=3.8357 val_nsmc=4.9261 val_wiki=3.6317 tok_per_s=69517 elapsed_s=9685 *best
+step=22000 tokens=720896000 lr=0.000418139 train_loss=3.9480 dev_wiki=3.3833 dev_namu=3.9784 dev_nsmc=4.9154 dev_mean=3.8202 val_nsmc=4.9041 val_wiki=3.6134 tok_per_s=70804 elapsed_s=10156 *best
+step=23000 tokens=753664000 lr=0.000402179 train_loss=3.9372 dev_wiki=3.3742 dev_namu=3.9718 dev_nsmc=4.9125 dev_mean=3.8129 val_nsmc=4.9014 val_wiki=3.6020 tok_per_s=70976 elapsed_s=10626 *best
+step=24000 tokens=786432000 lr=0.000385943 train_loss=3.9279 dev_wiki=3.3642 dev_namu=3.9613 dev_nsmc=4.8971 dev_mean=3.8023 val_nsmc=4.8847 val_wiki=3.5963 tok_per_s=70725 elapsed_s=11099 *best
+step=25000 tokens=819200000 lr=0.000369493 train_loss=3.9150 dev_wiki=3.3521 dev_namu=3.9499 dev_nsmc=4.8881 dev_mean=3.7908 val_nsmc=4.8757 val_wiki=3.5807 tok_per_s=70545 elapsed_s=11571 *best
+step=26000 tokens=851968000 lr=0.000352891 train_loss=3.9065 dev_wiki=3.3406 dev_namu=3.9414 dev_nsmc=4.8780 dev_mean=3.7811 val_nsmc=4.8625 val_wiki=3.5717 tok_per_s=70565 elapsed_s=12044 *best
+step=27000 tokens=884736000 lr=0.000336201 train_loss=3.8979 dev_wiki=3.3315 dev_namu=3.9319 dev_nsmc=4.8657 dev_mean=3.7716 val_nsmc=4.8547 val_wiki=3.5628 tok_per_s=70125 elapsed_s=12520 *best
+step=28000 tokens=917504000 lr=0.000319488 train_loss=3.8883 dev_wiki=3.3208 dev_namu=3.9217 dev_nsmc=4.8585 dev_mean=3.7614 val_nsmc=4.8403 val_wiki=3.5498 tok_per_s=70309 elapsed_s=12995 *best
+step=29000 tokens=950272000 lr=0.000302815 train_loss=3.8790 dev_wiki=3.3128 dev_namu=3.9158 dev_nsmc=4.8498 dev_mean=3.7546 val_nsmc=4.8341 val_wiki=3.5420 tok_per_s=70771 elapsed_s=13466 *best
+step=30000 tokens=983040000 lr=0.000286246 train_loss=3.8676 dev_wiki=3.3074 dev_namu=3.9070 dev_nsmc=4.8339 dev_mean=3.7466 val_nsmc=4.8165 val_wiki=3.5382 tok_per_s=70769 elapsed_s=13938 *best
+step=31000 tokens=1015808000 lr=0.000269845 train_loss=3.8639 dev_wiki=3.2935 dev_namu=3.8978 dev_nsmc=4.8354 dev_mean=3.7363 val_nsmc=4.8198 val_wiki=3.5243 tok_per_s=70786 elapsed_s=14409 *best
+step=32000 tokens=1048576000 lr=0.000253674 train_loss=3.8535 dev_wiki=3.2852 dev_namu=3.8883 dev_nsmc=4.8192 dev_mean=3.7268 val_nsmc=4.8047 val_wiki=3.5153 tok_per_s=72289 elapsed_s=14871 *best
+step=33000 tokens=1081344000 lr=0.000237796 train_loss=3.8428 dev_wiki=3.2742 dev_namu=3.8799 dev_nsmc=4.8044 dev_mean=3.7171 val_nsmc=4.7898 val_wiki=3.5038 tok_per_s=71107 elapsed_s=15340 *best
+step=34000 tokens=1114112000 lr=0.000222271 train_loss=3.8361 dev_wiki=3.2661 dev_namu=3.8703 dev_nsmc=4.8013 dev_mean=3.7084 val_nsmc=4.7869 val_wiki=3.4928 tok_per_s=69070 elapsed_s=15823 *best
+step=35000 tokens=1146880000 lr=0.000207159 train_loss=3.8282 dev_wiki=3.2580 dev_namu=3.8642 dev_nsmc=4.7908 dev_mean=3.7014 val_nsmc=4.7762 val_wiki=3.4825 tok_per_s=70370 elapsed_s=16297 *best
+step=36000 tokens=1179648000 lr=0.000192518 train_loss=3.8199 dev_wiki=3.2485 dev_namu=3.8558 dev_nsmc=4.7762 dev_mean=3.6922 val_nsmc=4.7641 val_wiki=3.4756 tok_per_s=69936 elapsed_s=16775 *best
+step=37000 tokens=1212416000 lr=0.000178403 train_loss=3.8118 dev_wiki=3.2375 dev_namu=3.8472 dev_nsmc=4.7773 dev_mean=3.6833 val_nsmc=4.7588 val_wiki=3.4682 tok_per_s=70342 elapsed_s=17249 *best
+step=38000 tokens=1245184000 lr=0.00016487 train_loss=3.8036 dev_wiki=3.2330 dev_namu=3.8404 dev_nsmc=4.7705 dev_mean=3.6773 val_nsmc=4.7556 val_wiki=3.4609 tok_per_s=69479 elapsed_s=17730 *best
+step=39000 tokens=1277952000 lr=0.000151969 train_loss=3.7988 dev_wiki=3.2226 dev_namu=3.8370 dev_nsmc=4.7736 dev_mean=3.6718 val_nsmc=4.7602 val_wiki=3.4511 tok_per_s=69321 elapsed_s=18212 *best
+step=40000 tokens=1310720000 lr=0.00013975 train_loss=3.7905 dev_wiki=3.2166 dev_namu=3.8271 dev_nsmc=4.7625 dev_mean=3.6632 val_nsmc=4.7476 val_wiki=3.4433 tok_per_s=69108 elapsed_s=18695 *best
+step=41000 tokens=1343488000 lr=0.000128261 train_loss=3.7850 dev_wiki=3.2093 dev_namu=3.8195 dev_nsmc=4.7490 dev_mean=3.6554 val_nsmc=4.7350 val_wiki=3.4372 tok_per_s=68473 elapsed_s=19183 *best
+step=42000 tokens=1376256000 lr=0.000117544 train_loss=3.7787 dev_wiki=3.2036 dev_namu=3.8140 dev_nsmc=4.7447 dev_mean=3.6499 val_nsmc=4.7327 val_wiki=3.4294 tok_per_s=69531 elapsed_s=19663 *best
+step=43000 tokens=1409024000 lr=0.000107642 train_loss=3.7735 dev_wiki=3.1991 dev_namu=3.8060 dev_nsmc=4.7299 dev_mean=3.6428 val_nsmc=4.7148 val_wiki=3.4236 tok_per_s=70748 elapsed_s=20134 *best
+step=44000 tokens=1441792000 lr=9.85915e-05 train_loss=3.7671 dev_wiki=3.1900 dev_namu=3.8013 dev_nsmc=4.7253 dev_mean=3.6365 val_nsmc=4.7131 val_wiki=3.4162 tok_per_s=71020 elapsed_s=20604 *best
+step=45000 tokens=1474560000 lr=9.0428e-05 train_loss=3.7614 dev_wiki=3.1865 dev_namu=3.7975 dev_nsmc=4.7246 dev_mean=3.6329 val_nsmc=4.7120 val_wiki=3.4112 tok_per_s=70957 elapsed_s=21074 *best
+step=46000 tokens=1507328000 lr=8.31825e-05 train_loss=3.7595 dev_wiki=3.1827 dev_namu=3.7924 dev_nsmc=4.7167 dev_mean=3.6282 val_nsmc=4.7045 val_wiki=3.4079 tok_per_s=71046 elapsed_s=21544 *best
+step=47000 tokens=1540096000 lr=7.68829e-05 train_loss=3.7538 dev_wiki=3.1755 dev_namu=3.7876 dev_nsmc=4.7088 dev_mean=3.6223 val_nsmc=4.6950 val_wiki=3.4003 tok_per_s=68464 elapsed_s=22032 *best
+step=48000 tokens=1572864000 lr=7.15531e-05 train_loss=3.7492 dev_wiki=3.1736 dev_namu=3.7852 dev_nsmc=4.7066 dev_mean=3.6201 val_nsmc=4.6914 val_wiki=3.3989 tok_per_s=66475 elapsed_s=22534 *best
+step=49000 tokens=1605632000 lr=6.72138e-05 train_loss=3.7453 dev_wiki=3.1670 dev_namu=3.7818 dev_nsmc=4.7017 dev_mean=3.6155 val_nsmc=4.6886 val_wiki=3.3927 tok_per_s=66262 elapsed_s=23037 *best
+step=50000 tokens=1638400000 lr=6.38814e-05 train_loss=3.7454 dev_wiki=3.1655 dev_namu=3.7781 dev_nsmc=4.7011 dev_mean=3.6127 val_nsmc=4.6854 val_wiki=3.3911 tok_per_s=66565 elapsed_s=23539 *best
+step=51000 tokens=1671168000 lr=6.15688e-05 train_loss=3.7413 dev_wiki=3.1630 dev_namu=3.7771 dev_nsmc=4.7036 dev_mean=3.6114 val_nsmc=4.6882 val_wiki=3.3876 tok_per_s=66687 elapsed_s=24040 *best
+step=52000 tokens=1703936000 lr=6.02849e-05 train_loss=3.7374 dev_wiki=3.1592 dev_namu=3.7739 dev_nsmc=4.6925 dev_mean=3.6075 val_nsmc=4.6764 val_wiki=3.3850 tok_per_s=64720 elapsed_s=24555 *best
+step=52742 tokens=1728249856 lr=6e-05 train_loss=3.7369 dev_wiki=3.1610 dev_namu=3.7737 dev_nsmc=4.6965 dev_mean=3.6083 val_nsmc=4.6828 val_wiki=3.3849 tok_per_s=64681 elapsed_s=24940
+# stop reason=epoch_cap step=52742 best_dev=3.6075
+train exit 0
