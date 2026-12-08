@@ -249,3 +249,24 @@ def test_continue_early_stop_waits_for_half_of_added_steps(tmp_path, monkeypatch
     # step 3에서 27까지 24 step을 더합니다. patience 8은 step 11에 차지만 더한 구간의 50%인 step 15까지 갑니다.
     last = (tmp_path / "b.log").read_text(encoding="utf-8").splitlines()[-1]
     assert last.startswith("# stop reason=early_stop step=15 ")
+
+
+def test_fast_attention_matches_course_attention():
+    from attention import MultiHeadAttention
+    torch.manual_seed(0)
+    m = MultiHeadAttention(16, 16, 8, 0.0, 4)
+    x = torch.randn(3, 8, 16)
+    want = m(x)
+    got = tp.fused_attention_forward(m, x)
+    assert torch.allclose(got, want, atol=1e-5)
+    assert torch.allclose(tp.fused_attention_forward(m, x, causal_mask=False), m(x, causal_mask=False), atol=1e-5)
+
+    # main 경로: 같은 seed면 --fast-attention 모델도 같은 초기 가중치와 같은 출력(dropout 끔)을 냅니다
+    args = tp.parse_args(["--precision", "fp32"])
+    fast = tp.parse_args(["--precision", "fp32", "--fast-attention"])
+    cfg = {**CFG, "drop_rate": 0.0}
+    a, _ = tp.build_model(cfg, torch.device("cpu"), args)
+    b, _ = tp.build_model(cfg, torch.device("cpu"), fast)
+    ids = torch.randint(0, cfg["vocab_size"], (2, 8))
+    assert a.state_dict().keys() == b.state_dict().keys()
+    assert torch.allclose(a(ids), b(ids), atol=1e-5)

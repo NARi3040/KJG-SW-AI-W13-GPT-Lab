@@ -24,10 +24,12 @@ from pathlib import Path
 
 import numpy as np
 import torch
+import torch.nn.functional as F
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
+from attention import MultiHeadAttention
 from configs import PLUS15_CONFIG, PLUS32_CONFIG
 from model import GPTModel
 from train import calc_loss_batch
@@ -59,6 +61,18 @@ def lr_at(step, total_steps, warmup, peak=PEAK_LR):
 def run_lr(run, step):
     """lr schedule은 run["start"](이어 붙인 지점)부터 total_steps까지의 구간에 적용합니다."""
     return lr_at(step - run["start"], run["total_steps"] - run["start"], run["warmup"], run["peak"])
+
+
+def fused_attention_forward(self, x, causal_mask=True, return_attention_weights=False):
+    """MultiHeadAttention.forward와 같은 계산을 PyTorch fused kernel로 합니다. 가중치 구조는 그대로입니다."""
+    if return_attention_weights:
+        raise ValueError("--fast-attention은 attention weight를 돌려주지 않습니다.")
+    B, T, _ = x.shape
+    q, k, v = (w(x).view(B, T, self.num_heads, self.head_dim).transpose(1, 2)
+               for w in (self.W_query, self.W_key, self.W_value))
+    context = F.scaled_dot_product_attention(
+        q, k, v, dropout_p=self.dropout.p if self.training else 0.0, is_causal=causal_mask)
+    return self.out_proj(context.transpose(1, 2).reshape(B, T, self.d_out))
 
 
 def epoch_order(n_windows, seed, epoch):
@@ -120,6 +134,9 @@ def parse_args(argv):
     ap.add_argument("--continue-from", type=Path, default=None,
                     help="끝난 학습의 state에서 이어 --max-epochs까지 학습합니다. 원본 파일은 읽기만 합니다.")
     ap.add_argument("--peak-lr", type=float, default=PEAK_LR)
+    ap.add_argument("--fast-attention", action="store_true",
+                    help="attention을 F.scaled_dot_product_attention으로 계산합니다. checkpoint는 그대로 호환됩니다.")
+    ap.add_argument("--compile", action="store_true", help="torch.compile로 학습합니다(시작할 때 컴파일 시간이 듭니다).")
     args = ap.parse_args(argv)
     if args.resume and args.continue_from is not None:
         ap.error("--resume과 --continue-from은 같이 쓸 수 없습니다.")
@@ -157,6 +174,12 @@ def build_model(cfg, device, args):
     for backend in (torch.backends.cuda.matmul, torch.backends.cudnn):
         backend.allow_tf32 = args.precision == "tf32"
     model = GPTModel(cfg).to(device)
+    if args.fast_attention:
+        for m in model.modules():
+            if isinstance(m, MultiHeadAttention):
+                m.forward = partial(fused_attention_forward, m)
+    if args.compile:
+        model.compile()   # in-place라 state_dict key가 바뀌지 않습니다
     params = list(model.parameters())
     optimizer = torch.optim.AdamW(
         [{"params": [p for p in params if p.dim() >= 2], "weight_decay": 0.1},
