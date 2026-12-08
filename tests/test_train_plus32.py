@@ -110,3 +110,44 @@ def test_resume_matches_uninterrupted_run(tmp_path, monkeypatch):
     from model import GPTModel
     from train import load_checkpoint
     load_checkpoint(GPTModel(CFG), None, tmp_path / "cut_ckpt.pth", torch.device("cpu"))
+
+    # 다른 크기의 config로 resume하면 PyTorch 오류 대신 --config 안내로 멈춥니다
+    other = GPTModel({**CFG, "emb_dim": CFG["emb_dim"] * 2})
+    with pytest.raises(SystemExit, match="--config"):
+        tp.load_state(tmp_path / "cut_last.pth", resumed["data_key"], other,
+                      torch.optim.AdamW(other.parameters()), torch.device("cpu"))
+
+
+def test_config_option_selects_plus15(tmp_path, monkeypatch):
+    from eval_bpc import load_config
+    from model import GPTModel
+
+    a = tp.parse_args([])
+    assert (a.config, a.ckpt, a.state, a.log) == ("plus32", tp.Path("data/plus32_ckpt.pth"),
+                                                  tp.Path("data/plus32_last.pth"), tp.Path("data/plus32_train.log"))
+    b = tp.parse_args(["--config", "plus15"])
+    assert (b.ckpt, b.state, b.log) == (tp.Path("data/plus15_ckpt.pth"), tp.Path("data/plus15_last.pth"),
+                                        tp.Path("data/plus15_train.log"))
+    assert tp.parse_args(["--config", "plus15", "--ckpt", "x.pth"]).ckpt == tp.Path("x.pth")
+    with pytest.raises(SystemExit):
+        tp.parse_args(["--config", "plus"])
+
+    cfg = tp.CONFIGS["plus15"]
+    assert load_config("plus15") is cfg
+    assert (cfg["vocab_size"], cfg["context_length"]) == (6000, 256)   # plus32 bin을 그대로 씁니다
+    assert sum(p.numel() for p in GPTModel(cfg).parameters()) == 15_346_944
+
+    # main()이 --config로 고른 cfg를 build_model에 넘기는지 확인합니다
+    seen = []
+
+    def stop(cfg, *a):
+        seen.append(cfg)
+        raise RuntimeError("stop")
+
+    monkeypatch.setattr(tp, "load_bin", lambda *a: np.zeros(1000, dtype=np.uint16))
+    monkeypatch.setattr(tp, "build_model", stop)
+    with pytest.raises(RuntimeError, match="stop"):
+        tp.main(["--config", "plus15", "--ckpt", str(tmp_path / "c"), "--state", str(tmp_path / "s"),
+                 "--log", str(tmp_path / "l"), "--micro-batch", "1", "--accum", "1"],
+                device=torch.device("cpu"))
+    assert seen == [cfg]

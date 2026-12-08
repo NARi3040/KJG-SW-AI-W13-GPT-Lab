@@ -60,6 +60,9 @@ PLUS32_CONFIG = {
     "qkv_bias": False,
 }
 
+# 비교 실험용 15.3M 설정. PLUS_CONFIG와 같은 크기에 plus32의 vocab·ctx·데이터를 씁니다.
+PLUS15_CONFIG = dict(PLUS32_CONFIG, emb_dim=384, n_layers=6)
+
 SMOKE_TRAIN = {"batch_size": 4, "learning_rate": 1e-3, "weight_decay": 0.1,
                "num_epochs": 1, "eval_freq": 20, "eval_iter": 3, "grad_clip": 1.0}
 

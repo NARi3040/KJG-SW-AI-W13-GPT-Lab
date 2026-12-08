@@ -4,6 +4,7 @@
 사용:
     PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python tools/train_plus32.py
     PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python tools/train_plus32.py --resume
+    python tools/train_plus32.py --config plus15   # 15.3M 비교 실험, 출력은 data/plus15_*
 
 입력(--data-dir, uint16 token ID): train.bin, dev_{wiki,namu,nsmc}.bin, val_{nsmc,wiki}.bin
 best checkpoint는 dev loss로만 고르고, val loss는 기록만 합니다.
@@ -22,7 +23,7 @@ import torch
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
-from configs import PLUS32_CONFIG
+from configs import PLUS15_CONFIG, PLUS32_CONFIG
 from model import GPTModel
 from train import calc_loss_batch
 from utils import get_device, set_seed
@@ -35,6 +36,7 @@ VAL_SEGMENTS = ("val_nsmc", "val_wiki")
 TOKENS_PER_SEC = {"bf16": 70_000, "fp32": 49_000, "tf32": 49_000}
 COLUMNS = ("step", "tokens", "lr", "train_loss", *DEV_SEGMENTS, "dev_mean",
            *VAL_SEGMENTS, "tok_per_s", "elapsed_s")
+CONFIGS = {"plus32": PLUS32_CONFIG, "plus15": PLUS15_CONFIG}
 RUN_KEYS = ("step", "epoch", "position", "total_steps", "warmup", "limit", "data_key",
             "best", "stop_ref", "patience")
 
@@ -88,10 +90,12 @@ def segment_loss(model, ids, ctx, batch, device, autocast):
 
 def parse_args(argv):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--config", choices=CONFIGS, default="plus32")
     ap.add_argument("--data-dir", type=Path, default=Path("data/plus32"))
-    ap.add_argument("--ckpt", type=Path, default=Path("data/plus32_ckpt.pth"))
-    ap.add_argument("--state", type=Path, default=Path("data/plus32_last.pth"))
-    ap.add_argument("--log", type=Path, default=Path("data/plus32_train.log"))
+    # 출력 기본값은 config 이름을 따릅니다(data/<config>_ckpt.pth ...). 다른 실험 파일을 덮어쓰지 않게 합니다.
+    ap.add_argument("--ckpt", type=Path, default=None)
+    ap.add_argument("--state", type=Path, default=None)
+    ap.add_argument("--log", type=Path, default=None)
     ap.add_argument("--micro-batch", type=int, default=32)
     ap.add_argument("--accum", type=int, default=4)
     ap.add_argument("--precision", choices=TOKENS_PER_SEC, default="bf16")
@@ -102,6 +106,9 @@ def parse_args(argv):
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--resume", action="store_true")
     args = ap.parse_args(argv)
+    for name, suffix in (("ckpt", "ckpt.pth"), ("state", "last.pth"), ("log", "train.log")):
+        if getattr(args, name) is None:
+            setattr(args, name, Path(f"data/{args.config}_{suffix}"))
     for name in ("micro_batch", "accum", "max_steps", "max_epochs", "eval_every"):
         value = getattr(args, name)
         if value is not None and value <= 0:
@@ -160,7 +167,10 @@ def load_state(path, data_key, model, optimizer, device):
     if tuple(state["data_key"]) != data_key:
         raise SystemExit(f"state의 (window 수, step당 window, seed) {tuple(state['data_key'])}가 "
                          f"지금 {data_key}와 다릅니다.")
-    model.load_state_dict(state["model_state_dict"])
+    try:
+        model.load_state_dict(state["model_state_dict"])
+    except RuntimeError as e:
+        raise SystemExit(f"{path}의 모델 크기가 지금 config와 다릅니다. --config를 확인하세요.\n  {e}") from e
     optimizer.load_state_dict(state["optimizer_state_dict"])
     torch.set_rng_state(state["torch_rng"])
     if device.type == "cuda" and state["cuda_rng"]:
@@ -255,8 +265,10 @@ def train_loop(args, run, model, optimizer, train_ids, segments, device, autocas
             train_losses, train_seconds = [], 0.0
 
 
-def main(argv=None, cfg=PLUS32_CONFIG, device=None):
+def main(argv=None, cfg=None, device=None):
     args = parse_args(argv)
+    if cfg is None:
+        cfg = CONFIGS[args.config]
     device = device or get_device()
     check_outputs(args)
 

@@ -83,6 +83,8 @@ def load_config(name: str) -> dict:
         if not hasattr(configs, "PLUS32_CONFIG"):
             raise RuntimeError("src/configs.py에 PLUS32_CONFIG가 아직 정의되지 않았습니다.")
         return configs.PLUS32_CONFIG
+    if name == "plus15":
+        return configs.PLUS15_CONFIG
     raise ValueError(f"지원하지 않는 config: {name}")
 
 
@@ -215,7 +217,7 @@ def main():
     from utils import get_device
 
     ap = argparse.ArgumentParser(description="고정 검증 텍스트에 대한 BPC 평가기")
-    ap.add_argument("--config", choices=("plus", "plus32"), required=True)
+    ap.add_argument("--config", choices=("plus", "plus32", "plus15"), required=True)
     ap.add_argument("--ckpt", required=True)
     ap.add_argument("--vocab", required=True)
     ap.add_argument("--stride", type=int, default=None)
