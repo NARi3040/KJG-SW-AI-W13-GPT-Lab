@@ -19,17 +19,19 @@ sys.path.insert(0, str(ROOT / "src"))
 
 def main():
     from bpe import BPETokenizer
-    from configs import BASIC_CONFIG, LIGHT_CONFIG, PLUS_CONFIG, SMOKE_CONFIG
+    from configs import BASIC_CONFIG, LIGHT_CONFIG, PLUS32_CONFIG, PLUS_CONFIG, SMOKE_CONFIG
     from model import GPTModel
     from train import generate, load_checkpoint, text_to_token_ids, token_ids_to_text
     from utils import get_device
 
     configs = {"smoke": SMOKE_CONFIG, "light": LIGHT_CONFIG,
-               "basic": BASIC_CONFIG, "plus": PLUS_CONFIG}
+               "basic": BASIC_CONFIG, "plus": PLUS_CONFIG,
+               "plus32": PLUS32_CONFIG}
     default_vocab = {"smoke": "data/nsmc_bpe_vocab_smoke.json",
                      "light": "data/nsmc_bpe_vocab_light.json",
                      "basic": "data/nsmc_bpe_vocab_basic.json",
-                     "plus": "data/nsmc_bpe_vocab_basic.json"}
+                     "plus": "data/nsmc_bpe_vocab_basic.json",
+                     "plus32": "data/bpe_vocab_plus32.json"}
 
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", choices=configs, default="basic")
@@ -45,7 +47,7 @@ def main():
     for path in (vocab_path, ckpt_path):
         if not path.exists():
             raise SystemExit(f"파일이 없습니다: {path}\n"
-                             f"  tools/train_vocab.py와 tools/train_extra.py를 먼저 실행하세요.")
+                             f"  tools/train_vocab.py와 tools/train_extra.py(plus32는 README의 plus32 절)를 먼저 실행하세요.")
     cfg = configs[args.config]
     tokenizer = BPETokenizer().load(vocab_path)
     if len(tokenizer.id_to_token) != cfg["vocab_size"]:

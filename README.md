@@ -67,6 +67,54 @@ python tools/train_extra.py --config basic --chars 4000000 --epochs 3
 
 `train_extra.py`는 `--config`에 맞는 vocabulary(기본 Light 1000)를 쓰고, encode한 token ID를 `data/extra_ids_*.npz`에 캐시합니다. `--config smoke|light|basic|plus`(plus는 실험용 13M 모델), `--batch-size`, `--lr`, `--eval-every`로 조정합니다.
 
+#### plus32 (실험용 32M)
+
+과제 baseline이 아닌 실험용 모델입니다. 31.5M parameter(vocab 6000, context 256, emb 512, head 8, layer 8)를 처음부터 학습합니다. `pyarrow`는 이 도구에만 필요하므로 `requirements.txt`에 넣지 않았습니다. NSMC 데이터와 `data/wiki_lm_{train,val}.txt`(`fetch_wiki.py`)를 먼저 준비합니다.
+
+```bash
+pip install pyarrow
+HF=https://huggingface.co/datasets; P=resolve/refs%2Fconvert%2Fparquet
+for i in 0000 0001 0002; do curl -L --fail --create-dirs -o data/raw/wiki-$i.parquet "$HF/wikimedia/wikipedia/$P/20231101.ko/train/$i.parquet"; done
+curl -L --fail --create-dirs -o data/raw/namu-0000.parquet "$HF/heegyu/namuwiki-extracted/$P/default/train/0000.parquet"
+python tools/fetch_corpus.py                    # data/plus32/ 생성
+python tools/fetch_corpus.py --check-overlap    # val 텍스트가 train에 없는지 검사
+
+D=data/plus32; V=data/bpe_vocab_plus32.json
+python tools/train_vocab.py --vocab-size 6000 --chars 5000000 --out $V \
+    --sources $D/train_wiki.txt $D/train_namu.txt --nsmc $D/train_nsmc.txt --nsmc-share 0.10 --seed 42
+python tools/fast_bpe.py --bench $V --lines 10000 --files $D/train_wiki.txt $D/train_namu.txt $D/train_nsmc.txt
+# NSMC는 4번 나열해 4배로 넣습니다.
+python tools/fast_bpe.py encode --vocab $V --out $D/train.bin $D/train_wiki.txt $D/train_namu.txt \
+    $D/train_nsmc.txt $D/train_nsmc.txt $D/train_nsmc.txt $D/train_nsmc.txt
+for s in wiki namu nsmc; do python tools/fast_bpe.py encode --vocab $V --out $D/dev_$s.bin $D/dev_$s.txt; done
+for s in nsmc wiki; do python tools/fast_bpe.py encode --vocab $V --out $D/val_$s.bin data/${s}_lm_val.txt; done
+
+# 백그라운드 학습. 중단했다면 같은 명령의 train_plus32.py 뒤에 --resume을 붙입니다.
+PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True nohup python tools/train_plus32.py >> data/plus32_stdout.log 2>&1 &
+
+# 학습이 끝난 뒤 평가와 생성
+python tools/eval_bpc.py --config plus --ckpt data/plus_ckpt.pth --vocab data/nsmc_bpe_vocab_basic.json
+python tools/eval_bpc.py --config plus32 --ckpt data/plus32_ckpt.pth --vocab $V
+python tools/chat.py --config plus32 --ckpt data/plus32_ckpt.pth
+```
+
+데이터 출처와 라이선스:
+
+- 한국어 위키백과 20231101 (HF `wikimedia/wikipedia`): CC BY-SA 4.0
+- 나무위키 (HF `heegyu/namuwiki-extracted`): CC BY-NC-SA 2.0 KR. 비상업 조건이므로 수업 용도로만 씁니다.
+- NSMC (네이버 영화 리뷰 감성 말뭉치)
+
+비교 조건:
+
+- 검증 텍스트(`nsmc_lm_val.txt`, `wiki_lm_val.txt`)는 고정하며 학습의 어떤 결정에도 쓰지 않습니다. best checkpoint는 dev loss로 고릅니다.
+- vocabulary가 다르면 token당 loss를 비교할 수 없으므로 BPC(bits per character, 낮을수록 좋음)로 비교합니다.
+- 위키 val 문서와, val의 줄(30자 이상)을 포함한 문서는 train에서 제외합니다. val과 같은 NSMC 리뷰도 제외합니다.
+
+| 모델 | params | train tokens | BPC nsmc | BPC wiki | BPC total |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| plus (13M) | 12,993,792 | 6,417,413 | 4.450 | 3.965 | 4.011 |
+| plus32 | (학습 후 기록) | (학습 후 기록) | (학습 후 기록) | (학습 후 기록) | (학습 후 기록) |
+
 ### 학습한 모델로 생성 (선택)
 
 ```bash
