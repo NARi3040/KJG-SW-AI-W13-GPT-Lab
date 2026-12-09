@@ -55,3 +55,11 @@ def test_validation_errors():
         list(iter_windows(1, 4, 2))
     with pytest.raises(ValueError):
         compute_bpc(1.0, 0)
+
+
+def test_load_config_basic_matches_course_config():
+    import configs
+    from eval_bpc import load_config
+    assert load_config("basic") is configs.BASIC_CONFIG
+    with pytest.raises(ValueError):
+        load_config("nope")

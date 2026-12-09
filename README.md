@@ -113,7 +113,7 @@ python tools/chat.py --config plus32 --ckpt data/plus32_ckpt.pth
 
 | 모델 | params | train tokens | BPC nsmc | BPC wiki | BPC total |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| basic (10 epoch) | 2,954,112 | 2,434,640 | 4.671 | 4.789 | 4.777 |
+| basic (10 epoch¹) | 2,954,112 | 2,434,640 × 10 | 4.671 | 4.789 | 4.777 |
 | plus (13M) | 12,993,792 | 6,417,413 | 4.450 | 3.965 | 4.011 |
 | plus32 (1 epoch) | 31,482,880 | 1,728,249,856 | 3.851 | 2.788 | 2.890 |
 | plus15 (1 epoch) | 15,346,944 | 1,728,249,856 | 4.052 | 3.014 | 3.114 |
@@ -121,6 +121,8 @@ python tools/chat.py --config plus32 --ckpt data/plus32_ckpt.pth
 | plus32 (4 epoch) | 31,482,880 | 1,728,249,856 × 4 | 3.721 | 2.640 | 2.744 |
 
 4 epoch 행은 epoch마다 `--continue-from ... --peak-lr 3e-4`로 lr을 다시 warmup해 이어 학습한 결과입니다. early stop이 걸린 구간(plus32 epoch 2, plus15 epoch 3)은 `--resume --no-early-stop`으로 끝까지 이었고, 그 뒤 epoch는 `--no-early-stop`으로 학습했습니다. epoch별 값과 그래프는 `reports/plus32/SUMMARY.md`, `reports/plus32/chart_epochs.png`에 있습니다.
+
+¹ basic은 `data/extra_ckpt_10ep.pth`입니다. 10 epoch는 파일 이름 기준이며 학습 로그가 남아 있지 않습니다. 위키 val을 다시 만들기 전 데이터로 학습해, val 줄 1개가 train에 겹칩니다.
 
 ### 학습한 모델로 생성 (선택)
 

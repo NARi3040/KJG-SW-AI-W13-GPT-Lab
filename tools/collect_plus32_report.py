@@ -27,7 +27,7 @@ COPIES = {
 }
 # 이름 -> (config, 출력 파일, 만드는 명령)
 EVALS = {
-    "basic 3M": ("basic", OUT / "eval_bpc_basic_10ep.txt",
+    "basic 3M (10ep)": ("basic", OUT / "eval_bpc_basic_10ep.txt",
                  "--config basic --ckpt data/extra_ckpt_10ep.pth --vocab data/nsmc_bpe_vocab_basic.json"),
     "plus 13M": ("plus", OUT / "eval_bpc_plus13m.txt",
                  "--config plus --ckpt data/plus_ckpt.pth --vocab data/nsmc_bpe_vocab_basic.json"),
@@ -213,7 +213,8 @@ def chart_bpc(results, plt):
     ax.set_xticks(x + width * (len(results) - 1) / 2, ["NSMC 리뷰", "위키", "전체"])
     ax.set_ylabel("BPC (낮을수록 좋음)")
     ax.set_title("고정 val 텍스트 BPC 비교")
-    ax.legend(loc="lower right")
+    ax.set_ylim(0, max(b[s] for b in results.values() for s in segs) * 1.3)   # 위쪽 범례가 막대를 가리지 않게
+    ax.legend(loc="upper center", ncol=len(results), fontsize=8)
     fig.tight_layout()
     fig.savefig(OUT / "chart_bpc.png", dpi=150)
     plt.close(fig)

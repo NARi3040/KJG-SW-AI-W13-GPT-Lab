@@ -180,6 +180,8 @@ def check_anchors(config_name: str, nsmc_ids: list[int], wiki_ids: list[int],
             first_idx = int(diffs[0]) if len(diffs) > 0 else n
             print(f"[anchor a] val_ids: FAIL (actual={len(actual):,}, expected={len(expected):,}, "
                   f"first_mismatch={first_idx})")
+    else:
+        print(f"[anchor a] val_ids: SKIP (기준 npz는 plus만 있습니다, config={config_name})")
 
     if eval_mean_loss_ctx is None:
         r_nsmc = eval_segment(nsmc_ids, nsmc_chars, model, device, ctx, ctx, batch_size)
