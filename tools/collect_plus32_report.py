@@ -27,6 +27,8 @@ COPIES = {
 }
 # 이름 -> (config, 출력 파일, 만드는 명령)
 EVALS = {
+    "basic 3M": ("basic", OUT / "eval_bpc_basic_10ep.txt",
+                 "--config basic --ckpt data/extra_ckpt_10ep.pth --vocab data/nsmc_bpe_vocab_basic.json"),
     "plus 13M": ("plus", OUT / "eval_bpc_plus13m.txt",
                  "--config plus --ckpt data/plus_ckpt.pth --vocab data/nsmc_bpe_vocab_basic.json"),
     "plus15 (같은 데이터)": ("plus15", OUT / "eval_bpc_plus15.txt",

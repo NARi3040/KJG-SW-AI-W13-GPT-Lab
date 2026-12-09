@@ -2,6 +2,7 @@
 """고정 검증 텍스트(nsmc_lm_val, wiki_lm_val)에 대해 BPC(bits per character)를 계산합니다.
 
 사용:
+    python tools/eval_bpc.py --config basic --ckpt data/extra_ckpt_10ep.pth --vocab data/nsmc_bpe_vocab_basic.json
     python tools/eval_bpc.py --config plus --ckpt data/plus_ckpt.pth --vocab data/nsmc_bpe_vocab_basic.json
     python tools/eval_bpc.py --config plus --ckpt data/plus_ckpt.pth --vocab data/nsmc_bpe_vocab_basic.json --check-anchor
     python tools/eval_bpc.py --config plus32 --ckpt data/plus32_ckpt.pth --vocab data/bpe_vocab_plus32.json
@@ -77,6 +78,8 @@ def load_config(name: str) -> dict:
     """src/configs.py에서 config를 지연 로드합니다."""
     import configs
 
+    if name == "basic":
+        return configs.BASIC_CONFIG
     if name == "plus":
         return configs.PLUS_CONFIG
     if name == "plus32":
@@ -217,7 +220,7 @@ def main():
     from utils import get_device
 
     ap = argparse.ArgumentParser(description="고정 검증 텍스트에 대한 BPC 평가기")
-    ap.add_argument("--config", choices=("plus", "plus32", "plus15"), required=True)
+    ap.add_argument("--config", choices=("basic", "plus", "plus32", "plus15"), required=True)
     ap.add_argument("--ckpt", required=True)
     ap.add_argument("--vocab", required=True)
     ap.add_argument("--stride", type=int, default=None)

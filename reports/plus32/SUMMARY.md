@@ -28,6 +28,7 @@
 
 | 모델 | NSMC | 위키 | 전체 |
 |---|---|---|---|
+| basic 3M | 4.6712 | 4.7886 | 4.7774 |
 | plus 13M | 4.4499 | 3.9650 | 4.0114 |
 | plus15 (같은 데이터) | 4.0522 | 3.0144 | 3.1136 |
 | plus32 | 3.8509 | 2.7879 | 2.8896 |
@@ -56,6 +57,9 @@
 - `chart_train_loss.png`: 그래프
 - `chat_samples.txt`: tools/chat.py 생성 예시 (greedy, sampling)
 - `encode_plus32.txt`: bin 파일별 token 수와 encode 시간
+- `eval_bpc_basic_10ep.txt`: tools/eval_bpc.py 출력 원문
+- `eval_bpc_basic_3ep.txt`: tools/eval_bpc.py 출력 원문
+- `eval_bpc_basic_cpu30m.txt`: tools/eval_bpc.py 출력 원문
 - `eval_bpc_plus13m.txt`: tools/eval_bpc.py 출력 원문
 - `eval_bpc_plus15.txt`: tools/eval_bpc.py 출력 원문
 - `eval_bpc_plus15_ep2.txt`: tools/eval_bpc.py 출력 원문
