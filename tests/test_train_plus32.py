@@ -226,12 +226,13 @@ def test_continue_from_finished_run_adds_epochs(tmp_path, monkeypatch):
         with pytest.raises(SystemExit):
             run(f"no_{bad}", "--continue-from", str(tmp_path / bad), "--max-epochs", "3")
 
-    # 예전 state(start·peak 없음)는 기본값으로 읽습니다
-    old = {k: v for k, v in torch.load(src, weights_only=False).items() if k not in ("start", "peak")}
+    # 예전 state(start·peak·early_stop 없음)는 기본값으로 읽습니다
+    old = {k: v for k, v in torch.load(src, weights_only=False).items()
+           if k not in ("start", "peak", "early_stop")}
     torch.save(old, tmp_path / "old_last.pth")
     m, opt = tp.build_model(CFG, torch.device("cpu"), tp.parse_args(["--precision", "fp32"]))
     got = tp.load_state(tmp_path / "old_last.pth", old["data_key"], m, opt, torch.device("cpu"))
-    assert (got["start"], got["peak"]) == (0, tp.PEAK_LR)
+    assert (got["start"], got["peak"], got["early_stop"]) == (0, tp.PEAK_LR, True)
 
     # --fused-adamw는 저장된 optimizer 설정에 덮이지 않습니다 (양방향)
     for flags, want in ((["--fused-adamw"], True), ([], None)):
@@ -255,6 +256,63 @@ def test_continue_early_stop_waits_for_half_of_added_steps(tmp_path, monkeypatch
     # step 3에서 27까지 24 step을 더합니다. patience 8은 step 11에 차지만 더한 구간의 50%인 step 15까지 갑니다.
     last = (tmp_path / "b.log").read_text(encoding="utf-8").splitlines()[-1]
     assert last.startswith("# stop reason=early_stop step=15 ")
+
+
+def test_no_early_stop_runs_to_cap_and_rescues_stopped_run(tmp_path, monkeypatch):
+    write_bins(tmp_path, 97)
+    monkeypatch.setattr(tp, "segment_loss", lambda *a: (4.0, 32))
+
+    def run(tag, *extra):
+        tp.main(["--data-dir", str(tmp_path), "--ckpt", str(tmp_path / f"{tag}_ckpt.pth"),
+                 "--state", str(tmp_path / f"{tag}_last.pth"), "--log", str(tmp_path / f"{tag}.log"),
+                 "--micro-batch", "2", "--accum", "2", "--precision", "fp32", "--eval-every", "1", *extra],
+                cfg=CFG, device=torch.device("cpu"))
+
+    def last_line(tag):
+        return (tmp_path / f"{tag}.log").read_text(encoding="utf-8").splitlines()[-1]
+
+    run("a", "--max-epochs", "1", "--warmup-steps", "1")
+    # 같은 조건에서 early stop이 켜져 있으면 step 15에 멈춥니다(위 테스트). 끄면 목표 step 27까지 갑니다.
+    run("b", "--continue-from", str(tmp_path / "a_last.pth"), "--max-epochs", "9", "--no-early-stop")
+    assert last_line("b").startswith("# stop reason=epoch_cap step=27 ")
+    # 끈 설정은 state에 남아, 옵션 없이 다음 구간을 이을 때도 그대로입니다
+    assert torch.load(tmp_path / "b_last.pth", weights_only=False)["early_stop"] is False
+    # 옵션 없이 b에서 이어 붙여도 꺼진 채라 목표 step 54까지 갑니다(켜져 있으면 step 41에 멈춤)
+    run("b2", "--continue-from", str(tmp_path / "b_last.pth"), "--max-epochs", "18")
+    assert last_line("b2").startswith("# stop reason=epoch_cap step=54 ")
+
+    # early stop으로 멈춘 학습(step 15)을 --resume --no-early-stop으로 살려 끝까지 갑니다
+    run("c", "--continue-from", str(tmp_path / "a_last.pth"), "--max-epochs", "9")
+    assert last_line("c").startswith("# stop reason=early_stop step=15 ")
+    run("c", "--resume", "--no-early-stop")
+    assert last_line("c").startswith("# stop reason=epoch_cap step=27 ")
+    rescued = torch.load(tmp_path / "c_last.pth", weights_only=False)
+    assert (rescued["step"], rescued["early_stop"]) == (27, False)
+
+
+def test_early_stop_between_evals_saves_stop_step(tmp_path, monkeypatch):
+    write_bins(tmp_path, 97)
+    monkeypatch.setattr(tp, "segment_loss", lambda *a: (4.0, 32))
+    common = ["--data-dir", str(tmp_path), "--micro-batch", "2", "--accum", "2", "--precision", "fp32"]
+    tp.main(common + ["--max-epochs", "1", "--warmup-steps", "1", "--ckpt", str(tmp_path / "a_ckpt.pth"),
+                      "--state", str(tmp_path / "a_last.pth"), "--log", str(tmp_path / "a.log")],
+            cfg=CFG, device=torch.device("cpu"))
+    # step 3에서 90까지. eval은 5 step마다라 patience 8은 step 40에 차고, 구간 50%는 step 47(eval 아님)입니다.
+    tp.main(common + ["--continue-from", str(tmp_path / "a_last.pth"), "--max-epochs", "30",
+                      "--eval-every", "5", "--ckpt", str(tmp_path / "b_ckpt.pth"),
+                      "--state", str(tmp_path / "b_last.pth"), "--log", str(tmp_path / "b.log")],
+            cfg=CFG, device=torch.device("cpu"))
+    lines = (tmp_path / "b.log").read_text(encoding="utf-8").splitlines()
+    assert lines[-1].startswith("# stop reason=early_stop step=47 ")
+    assert lines[-2].startswith("47,")   # 멈춘 step에서도 eval하고 state를 저장합니다
+    state = torch.load(tmp_path / "b_last.pth", weights_only=False)
+    assert state["step"] == 47 and tp.is_finished(state)
+    # 그래서 다음 구간을 바로 이을 수 있습니다(예전에는 state가 step 45라 '끝나지 않음'으로 거부됨)
+    tp.main(common + ["--continue-from", str(tmp_path / "b_last.pth"), "--max-epochs", "31",
+                      "--ckpt", str(tmp_path / "c_ckpt.pth"), "--state", str(tmp_path / "c_last.pth"),
+                      "--log", str(tmp_path / "c.log")],
+            cfg=CFG, device=torch.device("cpu"))
+    assert (tmp_path / "c.log").read_text(encoding="utf-8").splitlines()[-1].startswith("# stop reason=")
 
 
 def test_fast_attention_matches_course_attention():
