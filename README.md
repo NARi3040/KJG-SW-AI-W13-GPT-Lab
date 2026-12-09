@@ -119,7 +119,7 @@ python tools/chat.py --config plus32 --ckpt data/plus32_ckpt.pth
 | plus15 (4 epoch) | 15,346,944 | 1,728,249,856 × 4 | 3.895 | 2.840 | 2.941 |
 | plus32 (4 epoch) | 31,482,880 | 1,728,249,856 × 4 | 3.721 | 2.640 | 2.744 |
 
-4 epoch 행은 epoch마다 `--continue-from ... --peak-lr 3e-4 --no-early-stop`으로 lr을 다시 warmup해 이어 학습한 결과입니다. epoch별 값과 그래프는 `reports/plus32/SUMMARY.md`, `reports/plus32/chart_epochs.png`에 있습니다.
+4 epoch 행은 epoch마다 `--continue-from ... --peak-lr 3e-4`로 lr을 다시 warmup해 이어 학습한 결과입니다. early stop이 걸린 구간(plus32 epoch 2, plus15 epoch 3)은 `--resume --no-early-stop`으로 끝까지 이었고, 그 뒤 epoch는 `--no-early-stop`으로 학습했습니다. epoch별 값과 그래프는 `reports/plus32/SUMMARY.md`, `reports/plus32/chart_epochs.png`에 있습니다.
 
 ### 학습한 모델로 생성 (선택)
 

@@ -128,16 +128,20 @@
     "note": "Kaplan 지수 0.076은 원문에서 확인하지 않음. Chinchilla 식은 영어 MassiveText fit이라 비율만 참고"
   },
   "multi_epoch": {
-    "_setup": "epoch 1은 처음 학습, epoch 2~4는 --continue-from(앞 epoch state), --peak-lr 3e-4, 다시 warmup 2000 step 뒤 cosine. plus32 epoch 2 후반부터 --no-early-stop. BPC는 reports/plus32/eval_bpc_<config>[_epN].txt",
+    "_setup": "epoch 1은 처음 학습, epoch 2~4는 --continue-from(앞 epoch state), --peak-lr 3e-4, 다시 warmup 2000 step 뒤 cosine. early stop이 걸린 plus32 epoch 2와 plus15 epoch 3은 --resume --no-early-stop으로 끝까지 잇고, 그 뒤 epoch는 --no-early-stop. BPC는 reports/plus32/eval_bpc_<config>[_epN].txt",
     "machines": {
       "plus32_ep1_3": "RTX 5070 (이 PC)",
       "plus32_ep4": "RTX 3070 (nari-server)",
       "plus15_ep1_4": "RTX 3070 (nari-server)"
     },
     "tok_per_s_fast_attention_compile": {
-      "plus32_rtx5070": "200k~210k",
+      "plus32_rtx5070": [
+        200000,
+        210000
+      ],
       "plus32_rtx3070": 130500,
-      "plus15_rtx3070": 228600
+      "plus15_rtx3070": 228600,
+      "_note": "plus32_rtx5070은 [재시작 직후, 안정된 뒤] 범위"
     },
     "val_loss_total": {
       "plus32": [

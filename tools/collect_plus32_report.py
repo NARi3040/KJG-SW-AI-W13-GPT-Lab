@@ -220,10 +220,11 @@ def chart_bpc(results, plt):
 def chart_epochs(epochs, logs, plt):
     """왼쪽: epoch별 고정 val BPC(전체). 오른쪽: epoch를 이은 dev loss 곡선(다시 warmup한 자리에서 튐)."""
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(12, 4.5))
+    color = {config: f"C{i}" for i, config in enumerate(EPOCH_RUNS)}   # 한쪽이 빠져도 모델별 색은 같습니다
     for config, by_epoch in epochs.items():
         xs = sorted(by_epoch)
         ys = [by_epoch[e]["total"] for e in xs]
-        a1.plot(xs, ys, marker="o", label=config)
+        a1.plot(xs, ys, marker="o", label=config, color=color[config])
         for x, y in zip(xs, ys):
             a1.annotate(f"{y:.3f}", (x, y), textcoords="offset points", xytext=(0, 6), ha="center")
     a1.set_xticks(EPOCHS)
@@ -233,7 +234,7 @@ def chart_epochs(epochs, logs, plt):
     a1.legend()
     a1.grid(alpha=0.3)
     for config, rows in logs.items():
-        a2.plot([t / 1e9 for t in _col(rows, "tokens")], _col(rows, "dev_mean"), label=config)
+        a2.plot([t / 1e9 for t in _col(rows, "tokens")], _col(rows, "dev_mean"), label=config, color=color[config])
     a2.set_xlabel("학습한 token 수 (십억)")
     a2.set_ylabel("dev loss (nats/token)")
     a2.set_ylim(None, 4.5)   # step 0의 8.86까지 그리면 epoch마다 튀는 폭이 안 보입니다
@@ -325,10 +326,14 @@ def main():
     for config in EPOCH_RUNS:
         for e in EPOCHS:
             path, log = epoch_paths(config, e)
-            if log.is_file():
-                shutil.copy2(log, raw / "epochs" / f"{config}_ep{e}.csv")
+            copy = raw / "epochs" / f"{config}_ep{e}.csv"   # data/가 없는 clone에서는 commit된 사본을 읽습니다
+            if log.is_file() and log.stat().st_size > 0:
+                shutil.copy2(log, copy)
+            if not copy.is_file():
+                print(f"MISSING {log.relative_to(ROOT)} (dev loss 그래프에서 이 epoch가 빠집니다)")
+            else:
                 try:
-                    logs.setdefault(config, []).extend(read_train_log(log)[0])
+                    logs.setdefault(config, []).extend(read_train_log(copy)[0])
                 except ValueError as exc:
                     print(f"SKIP    {exc}")
                     bad.append(log.name)
