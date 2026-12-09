@@ -178,7 +178,7 @@
 ![하이퍼파라미터 상호작용 지도](images/hparam_interaction.png)
 
 - 학습률↑·stride↓는 과적합을 앞당김 → dropout을 같이 올려야 함
-- dropout은 과적합을 늦춤 → 에폭을 늘리고 최저점에서 조기 종료
+- dropout은 과적합을 늦춤 → 에폭을 12 → 28로 늘려 더 오래 학습할 수 있었음
 
 **세 가지를 맞물려 조정한 결과 — 최저 val loss**
 
