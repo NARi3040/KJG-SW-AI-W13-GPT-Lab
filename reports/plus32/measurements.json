@@ -126,5 +126,33 @@
       "chinchilla_2022_approach3": 0.925
     },
     "note": "Kaplan 지수 0.076은 원문에서 확인하지 않음. Chinchilla 식은 영어 MassiveText fit이라 비율만 참고"
+  },
+  "multi_epoch": {
+    "_setup": "epoch 1은 처음 학습, epoch 2~4는 --continue-from(앞 epoch state), --peak-lr 3e-4, 다시 warmup 2000 step 뒤 cosine. plus32 epoch 2 후반부터 --no-early-stop. BPC는 reports/plus32/eval_bpc_<config>[_epN].txt",
+    "machines": {
+      "plus32_ep1_3": "RTX 5070 (이 PC)",
+      "plus32_ep4": "RTX 3070 (nari-server)",
+      "plus15_ep1_4": "RTX 3070 (nari-server)"
+    },
+    "tok_per_s_fast_attention_compile": {
+      "plus32_rtx5070": "200k~210k",
+      "plus32_rtx3070": 130500,
+      "plus15_rtx3070": 228600
+    },
+    "val_loss_total": {
+      "plus32": [
+        3.393985,
+        3.300073,
+        3.254776,
+        3.222666
+      ],
+      "plus15": [
+        3.657138,
+        3.545725,
+        3.488904,
+        3.454647
+      ]
+    },
+    "incident": "2026-12-09 새벽: 다시 warmup한 직후 dev loss가 오른 탓에 early stop이 구간 50%에서 걸리고, 멈춘 step이 저장되지 않아 다음 epoch가 시작을 거부함. ce4e5bc에서 수정 후 --resume --no-early-stop으로 이어 감"
   }
 }

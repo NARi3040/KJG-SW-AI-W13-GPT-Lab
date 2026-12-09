@@ -34,6 +34,18 @@ EVALS = {
     "plus32": ("plus32", OUT / "eval_bpc_plus32.txt",
                "--config plus32 --ckpt data/plus32_ckpt.pth --vocab data/bpe_vocab_plus32.json"),
 }
+# 여러 epoch 이어 학습(--continue-from). epoch 1은 처음 학습한 파일 이름을 씁니다.
+EPOCH_RUNS = ("plus32", "plus15")
+EPOCHS = (1, 2, 3, 4)
+
+
+def epoch_paths(config, epoch):
+    """(eval_bpc 출력, 학습 로그) 경로."""
+    if epoch == 1:
+        return OUT / f"eval_bpc_{config}.txt", ROOT / f"data/{config}_train.log"
+    return OUT / f"eval_bpc_{config}_ep{epoch}.txt", ROOT / f"data/{config}ep{epoch}_train.log"
+
+
 BPC_RE = re.compile(r"^\s*(nsmc|wiki|total)\s*:.*BPC=([0-9.]+)", re.M)
 LOG_COLUMNS = ("step", "tokens", "lr", "train_loss", "dev_mean", "val_nsmc", "val_wiki",
                "tok_per_s", "elapsed_s")
@@ -205,7 +217,35 @@ def chart_bpc(results, plt):
     plt.close(fig)
 
 
-def write_summary(manifest, rows, notes, results, meas):
+def chart_epochs(epochs, logs, plt):
+    """왼쪽: epoch별 고정 val BPC(전체). 오른쪽: epoch를 이은 dev loss 곡선(다시 warmup한 자리에서 튐)."""
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(12, 4.5))
+    for config, by_epoch in epochs.items():
+        xs = sorted(by_epoch)
+        ys = [by_epoch[e]["total"] for e in xs]
+        a1.plot(xs, ys, marker="o", label=config)
+        for x, y in zip(xs, ys):
+            a1.annotate(f"{y:.3f}", (x, y), textcoords="offset points", xytext=(0, 6), ha="center")
+    a1.set_xticks(EPOCHS)
+    a1.set_xlabel("epoch")
+    a1.set_ylabel("BPC 전체 (낮을수록 좋음)")
+    a1.set_title("epoch별 고정 val BPC")
+    a1.legend()
+    a1.grid(alpha=0.3)
+    for config, rows in logs.items():
+        a2.plot([t / 1e9 for t in _col(rows, "tokens")], _col(rows, "dev_mean"), label=config)
+    a2.set_xlabel("학습한 token 수 (십억)")
+    a2.set_ylabel("dev loss (nats/token)")
+    a2.set_ylim(None, 4.5)   # step 0의 8.86까지 그리면 epoch마다 튀는 폭이 안 보입니다
+    a2.set_title("epoch를 이은 dev loss")
+    a2.legend()
+    a2.grid(alpha=0.3)
+    fig.tight_layout()
+    fig.savefig(OUT / "chart_epochs.png", dpi=150)
+    plt.close(fig)
+
+
+def write_summary(manifest, rows, notes, results, meas, epochs=None):
     lines = ["# plus32 학습 데이터 요약", "",
              "`python tools/collect_plus32_report.py`가 자동으로 만듭니다. 손으로 고치지 않습니다.", ""]
     p = meas["params"]
@@ -231,10 +271,17 @@ def write_summary(manifest, rows, notes, results, meas):
         lines += ["## 고정 val BPC", "", "| 모델 | NSMC | 위키 | 전체 |", "|---|---|---|---|"]
         lines += [f"| {n} | {b['nsmc']:.4f} | {b['wiki']:.4f} | {b['total']:.4f} |" for n, b in results.items()]
         lines.append("")
+    if epochs:
+        lines += ["## epoch별 고정 val BPC", "", "| 모델 | epoch | NSMC | 위키 | 전체 |", "|---|---|---|---|---|"]
+        lines += [f"| {config} | {e} | {b['nsmc']:.4f} | {b['wiki']:.4f} | {b['total']:.4f} |"
+                  for config, by_epoch in epochs.items() for e, b in sorted(by_epoch.items())]
+        lines.append("")
     lines += ["## 파일", ""]
     for path in sorted(p for p in OUT.rglob("*") if p.is_file() and p.name != "SUMMARY.md"):
         desc = DESCRIPTIONS.get(path.name) or ("tools/eval_bpc.py 출력 원문" if path.name.startswith("eval_")
-                                               else "그래프" if path.suffix == ".png" else "")
+                                               else "그래프" if path.suffix == ".png"
+                                               else "epoch별 train_plus32.py eval 기록" if path.parent.name == "epochs"
+                                               else "")
         lines.append(f"- `{path.relative_to(OUT)}`: {desc}")
     lines.append("")
     (OUT / "SUMMARY.md").write_text("\n".join(lines), encoding="utf-8")
@@ -273,6 +320,27 @@ def main():
             print(f"SKIP    {rel}: {exc}")
             bad.append(rel)
 
+    epochs, logs = {}, {}
+    (raw / "epochs").mkdir(exist_ok=True)
+    for config in EPOCH_RUNS:
+        for e in EPOCHS:
+            path, log = epoch_paths(config, e)
+            if log.is_file():
+                shutil.copy2(log, raw / "epochs" / f"{config}_ep{e}.csv")
+                try:
+                    logs.setdefault(config, []).extend(read_train_log(log)[0])
+                except ValueError as exc:
+                    print(f"SKIP    {exc}")
+                    bad.append(log.name)
+            if path.is_file():
+                try:
+                    epochs.setdefault(config, {})[e] = parse_eval(path.read_text(encoding="utf-8"), config)
+                except ValueError as exc:
+                    print(f"SKIP    {path.name}: {exc}")
+                    bad.append(path.name)
+            else:
+                print(f"MISSING {path.relative_to(ROOT)}")
+
     plt = _plt()
     chart_precision(meas, plt)
     print("CHART   chart_precision.png")
@@ -285,7 +353,10 @@ def main():
     if results:
         chart_bpc(results, plt)
         print(f"CHART   chart_bpc.png ({', '.join(results)})")
-    write_summary(manifest, rows, notes, results, meas)
+    if epochs:
+        chart_epochs(epochs, logs, plt)
+        print(f"CHART   chart_epochs.png ({', '.join(f'{c} {sorted(v)}' for c, v in epochs.items())})")
+    write_summary(manifest, rows, notes, results, meas, epochs)
     print(f"SUMMARY {(OUT / 'SUMMARY.md').relative_to(ROOT)}")
     if bad:
         print(f"FAIL    읽지 못한 입력 {len(bad)}개: {', '.join(map(str, bad))}")

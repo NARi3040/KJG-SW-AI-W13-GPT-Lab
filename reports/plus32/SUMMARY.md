@@ -32,11 +32,25 @@
 | plus15 (같은 데이터) | 4.0522 | 3.0144 | 3.1136 |
 | plus32 | 3.8509 | 2.7879 | 2.8896 |
 
+## epoch별 고정 val BPC
+
+| 모델 | epoch | NSMC | 위키 | 전체 |
+|---|---|---|---|---|
+| plus32 | 1 | 3.8509 | 2.7879 | 2.8896 |
+| plus32 | 2 | 3.7809 | 2.7069 | 2.8096 |
+| plus32 | 3 | 3.7452 | 2.6681 | 2.7711 |
+| plus32 | 4 | 3.7207 | 2.6404 | 2.7437 |
+| plus15 | 1 | 4.0522 | 3.0144 | 3.1136 |
+| plus15 | 2 | 3.9701 | 2.9182 | 3.0188 |
+| plus15 | 3 | 3.9249 | 2.8695 | 2.9704 |
+| plus15 | 4 | 3.8946 | 2.8404 | 2.9412 |
+
 ## 파일
 
 - `bench_gate_plus32.txt`: 빠른 encoder와 교재 encoder 출력 비교 (불일치 0건이어야 함)
 - `chart_bpc.png`: 그래프
 - `chart_corpus.png`: 그래프
+- `chart_epochs.png`: 그래프
 - `chart_lr_speed.png`: 그래프
 - `chart_precision.png`: 그래프
 - `chart_train_loss.png`: 그래프
@@ -44,10 +58,24 @@
 - `encode_plus32.txt`: bin 파일별 token 수와 encode 시간
 - `eval_bpc_plus13m.txt`: tools/eval_bpc.py 출력 원문
 - `eval_bpc_plus15.txt`: tools/eval_bpc.py 출력 원문
+- `eval_bpc_plus15_ep2.txt`: tools/eval_bpc.py 출력 원문
+- `eval_bpc_plus15_ep3.txt`: tools/eval_bpc.py 출력 원문
+- `eval_bpc_plus15_ep4.txt`: tools/eval_bpc.py 출력 원문
 - `eval_bpc_plus32.txt`: tools/eval_bpc.py 출력 원문
+- `eval_bpc_plus32_ep2.txt`: tools/eval_bpc.py 출력 원문
+- `eval_bpc_plus32_ep3.txt`: tools/eval_bpc.py 출력 원문
+- `eval_bpc_plus32_ep4.txt`: tools/eval_bpc.py 출력 원문
 - `measurements.json`: 세션 중 측정값 (정밀도별 속도, fast BPE 속도, vocab probe 시간 등)
 - `raw/ac7_resume_test.log`: 중단 후 --resume 테스트 로그
 - `raw/corpus_manifest.json`: 코퍼스 출처별 행·문서·글자 수, val 제외 내역
+- `raw/epochs/plus15_ep1.csv`: epoch별 train_plus32.py eval 기록
+- `raw/epochs/plus15_ep2.csv`: epoch별 train_plus32.py eval 기록
+- `raw/epochs/plus15_ep3.csv`: epoch별 train_plus32.py eval 기록
+- `raw/epochs/plus15_ep4.csv`: epoch별 train_plus32.py eval 기록
+- `raw/epochs/plus32_ep1.csv`: epoch별 train_plus32.py eval 기록
+- `raw/epochs/plus32_ep2.csv`: epoch별 train_plus32.py eval 기록
+- `raw/epochs/plus32_ep3.csv`: epoch별 train_plus32.py eval 기록
+- `raw/epochs/plus32_ep4.csv`: epoch별 train_plus32.py eval 기록
 - `raw/gpu_usage.csv`: 학습 중 1분마다 nvidia-smi 기록 (사용률, 메모리, 온도, 전력)
 - `raw/train_log.csv`: train_plus32.py eval 기록 (loss, lr, 속도, 경과 시간)
 - `raw/train_stdout.txt`: train_plus32.py 화면 출력 (총 step 계획, eval 줄)

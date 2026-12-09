@@ -91,3 +91,17 @@ def test_write_summary_from_log(tmp_path, monkeypatch):
     assert "학습 시간: 2.00 h" in text
     assert "- stop reason=early_stop step=20 best_dev=8.7300" in text
     assert "| plus32 | 1.0000 | 2.0000 | 1.5000 |" in text
+
+
+def test_write_summary_epoch_table_and_paths(tmp_path, monkeypatch):
+    import collect_plus32_report as c
+
+    monkeypatch.setattr(c, "OUT", tmp_path)
+    assert c.epoch_paths("plus15", 1) == (tmp_path / "eval_bpc_plus15.txt", ROOT / "data/plus15_train.log")
+    assert c.epoch_paths("plus32", 3) == (tmp_path / "eval_bpc_plus32_ep3.txt", ROOT / "data/plus32ep3_train.log")
+    meas = {"params": {"plus_13m": 1, "plus32": 2, "plus32_config": "x"}}
+    epochs = {"plus32": {2: {"nsmc": 3.0, "wiki": 2.0, "total": 2.5}, 1: {"nsmc": 4.0, "wiki": 3.0, "total": 3.5}}}
+    c.write_summary(None, [], [], {}, meas, epochs)
+    text = (tmp_path / "SUMMARY.md").read_text(encoding="utf-8")
+    # epoch 순서대로 씁니다
+    assert "| plus32 | 1 | 4.0000 | 3.0000 | 3.5000 |\n| plus32 | 2 | 3.0000 | 2.0000 | 2.5000 |" in text
