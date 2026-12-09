@@ -173,12 +173,6 @@
 2. **dropout으로 과적합을 늦추고** 최저점에서 멈추기(조기 종료)
 3. **학습률은 속도 조절** — 최저점 높이는 거의 같고, 도달 에폭만 달라짐
 
-### 학습률·dropout·stride 효과
-
-![하이퍼파라미터별 효과](images/hparam_effect.png)
-
-- 학습률·stride는 최저점 도달을 앞당김(속도), dropout은 과적합 시점을 늦춤
-
 ### 학습률·dropout·stride 상호작용
 
 ![하이퍼파라미터 상호작용 지도](images/hparam_interaction.png)
