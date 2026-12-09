@@ -124,6 +124,17 @@ python tools/chat.py --ckpt data/extra_ckpt_10ep.pth
 
 프롬프트를 이어서 씁니다(질문 응답이 아니라 continuation). `--temperature 0.0`은 greedy, `--top-k`로 후보를 제한합니다.
 
+### temperature / top-k / top-p 비교 (선택, CPU 전용)
+
+basic 모델을 CPU로 30분 학습하면서 step별 loss·grad norm·CPU/RAM, 주기별 loss·parameter 통계·다음 token 확률·attention을 `data/basic_cpu/`에 기록합니다. `psutil`과 위 `train_extra.py --config basic`이 만든 token cache가 필요합니다.
+
+```bash
+python tools/train_basic_cpu.py --minutes 30
+python tools/sampling_compare.py generate   # reports/sampling/blind.txt: 설정을 가린 생성문 145개
+# blind.txt를 읽고 reports/sampling/scores.csv에 id,fluency,coherence(각 1~5)를 적은 뒤
+python tools/sampling_compare.py report     # reports/sampling/RESULTS.md와 그래프
+```
+
 ## 직접 구현하는 범위
 
 | Day | 파일 | 구현 대상 |

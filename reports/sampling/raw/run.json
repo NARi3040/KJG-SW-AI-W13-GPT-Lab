@@ -1,0 +1,26 @@
+{
+  "args": {
+    "minutes": 30.0,
+    "data": "data/extra_ids_basic_4000001.npz",
+    "vocab": "data/nsmc_bpe_vocab_basic.json",
+    "out": "data/basic_cpu",
+    "batch_size": 16,
+    "lr": 0.001,
+    "eval_every": 250,
+    "threads": 8
+  },
+  "config": {
+    "vocab_size": 3000,
+    "context_length": 128,
+    "emb_dim": 192,
+    "n_heads": 6,
+    "n_layers": 4,
+    "drop_rate": 0.1,
+    "qkv_bias": false
+  },
+  "torch": "2.15.0+cu132",
+  "params": 2954112,
+  "train_tokens": 2434640,
+  "val_tokens": 209990,
+  "steps_per_epoch": 1188
+}

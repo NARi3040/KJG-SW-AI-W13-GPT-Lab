@@ -22,3 +22,6 @@ data/bpe_vocab_plus32*.json*
 *.bin
 *.tmp
 data/*.log
+
+# CPU basic run data (tools/train_basic_cpu.py)
+data/basic_cpu/
